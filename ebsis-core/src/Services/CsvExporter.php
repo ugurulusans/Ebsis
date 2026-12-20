@@ -13,7 +13,7 @@ use Ebsis\Core\Support\MoneyHelper;
  * - Ondalik ayraci nokta (.)
  * - Bos donemde yalnizca baslik satirini iceren tek satirlik CSV
  * - UTF-8 / istege bagli BOM
- * - RFC 4180 kacis ve CSV formul enjeksiyonu korumasi
+ * - RFC 4180 kacis ve baslik + veri satirlarinda CSV formul enjeksiyonu korumasi
  */
 final class CsvExporter
 {
@@ -28,6 +28,7 @@ final class CsvExporter
         ?string $delimiterOverride = null,
         ?bool $includeBomOverride = null,
         string $lineEnding = "\n",
+        bool $protectHeaderFormulas = true,
     ): string {
         $delimiter = $delimiterOverride ?? $template->delimiter;
         $includeBom = $includeBomOverride ?? $template->includeBom;
@@ -35,7 +36,7 @@ final class CsvExporter
         $numericFlags = $template->getNumericColumnFlags();
 
         $lines = [];
-        $lines[] = CsvSanitizer::encodeRow($headers, $delimiter, [], false);
+        $lines[] = CsvSanitizer::encodeHeaderRow($headers, $delimiter, $protectHeaderFormulas);
 
         foreach ($rows as $row) {
             $fields = [];
@@ -68,8 +69,9 @@ final class CsvExporter
         bool $includeBom = false,
         array $numericFlags = [],
         string $lineEnding = "\n",
+        bool $protectHeaderFormulas = true,
     ): string {
-        $lines = [CsvSanitizer::encodeRow($headers, $delimiter, [], false)];
+        $lines = [CsvSanitizer::encodeHeaderRow($headers, $delimiter, $protectHeaderFormulas)];
 
         foreach ($rows as $row) {
             $stringRow = array_map(static fn (mixed $v): string => (string) $v, array_values($row));
@@ -88,14 +90,25 @@ final class CsvExporter
         }
 
         if ($type === 'decimal') {
-            return MoneyHelper::formatDecimal((float) $value, 2);
+            if (is_int($value) || is_float($value) || is_string($value)) {
+                return MoneyHelper::formatDecimal($value, 2);
+            }
+            throw new \InvalidArgumentException('Ondalik alan icin gecersiz veri tipi.');
         }
 
         if ($type === 'integer') {
-            return (string) (int) $value;
+            if (is_int($value)) {
+                return (string) $value;
+            }
+            if (is_string($value) && preg_match('/^-?\d+$/', trim($value)) === 1) {
+                return trim($value);
+            }
+            throw new \InvalidArgumentException(
+                sprintf('Tam sayi alani icin gecersiz deger: "%s"', (string) $value)
+            );
         }
 
-        if ($type === 'country_code') {
+        if ($type === 'country_code' || $type === 'payment_method') {
             return strtoupper(trim((string) $value));
         }
 

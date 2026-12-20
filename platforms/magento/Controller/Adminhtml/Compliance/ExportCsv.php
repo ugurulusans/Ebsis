@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Ebsis\Compliance\Controller\Adminhtml\Compliance;
 
-use Ebsis\Compliance\Model\ComplianceService;
+use Ebsis\Compliance\Model\ComplianceServiceProvider;
 use Magento\Backend\App\Action;
 use Magento\Backend\App\Action\Context;
 use Magento\Framework\App\Action\HttpPostActionInterface;
@@ -22,7 +22,7 @@ class ExportCsv extends Action implements HttpPostActionInterface
 
     public function __construct(
         Context $context,
-        private readonly ComplianceService $complianceService,
+        private readonly ComplianceServiceProvider $complianceServiceProvider,
         private readonly FileFactory $fileFactory
     ) {
         parent::__construct($context);
@@ -30,8 +30,13 @@ class ExportCsv extends Action implements HttpPostActionInterface
 
     public function execute(): ResultInterface|\Magento\Framework\App\ResponseInterface
     {
+        if (!$this->complianceServiceProvider->isCoreAvailable()) {
+            $this->messageManager->addErrorMessage(__($this->complianceServiceProvider->getCoreMissingMessage()));
+            return $this->redirectToDashboard();
+        }
+
         $storeKey = trim((string) $this->getRequest()->getParam('store_key', ''));
-        $reportType = trim((string) $this->getRequest()->getParam('report_type', ComplianceService::REPORT_CROSS_BORDER));
+        $reportType = trim((string) $this->getRequest()->getParam('report_type', 'hs_export'));
         $period = trim((string) $this->getRequest()->getParam('period', ''));
 
         if ($storeKey === '') {
@@ -40,7 +45,7 @@ class ExportCsv extends Action implements HttpPostActionInterface
         }
 
         try {
-            $export = $this->complianceService->exportCsvReport($storeKey, $reportType, $period);
+            $export = $this->complianceServiceProvider->get()->exportCsvReport($storeKey, $reportType, $period);
 
             return $this->fileFactory->create(
                 $export['filename'],

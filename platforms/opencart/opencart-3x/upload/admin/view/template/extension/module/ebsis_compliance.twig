@@ -3,9 +3,11 @@
   <div class="page-header">
     <div class="container-fluid">
       <div class="pull-right">
+        {% if core_available %}
         <button type="submit" form="form-ebsis-compliance" data-toggle="tooltip" title="{{ button_save }}" class="btn btn-primary">
           <i class="fa fa-save"></i> {{ button_save }}
         </button>
+        {% endif %}
         <a href="{{ cancel }}" data-toggle="tooltip" title="{{ button_cancel }}" class="btn btn-default">
           <i class="fa fa-reply"></i>
         </a>
@@ -20,6 +22,14 @@
   </div>
 
   <div class="container-fluid">
+    {% if not core_available %}
+    <div class="alert alert-danger">
+      <h4><i class="fa fa-exclamation-triangle"></i> {{ text_core_missing_title }}</h4>
+      <p><strong>{{ core_error }}</strong></p>
+      <p class="small">{{ text_core_missing_help }}</p>
+    </div>
+    {% else %}
+
     {% if error_warning %}
     <div class="alert alert-danger alert-dismissible">
       <i class="fa fa-exclamation-circle"></i> {{ error_warning }}
@@ -31,12 +41,6 @@
     <div class="alert alert-success alert-dismissible">
       <i class="fa fa-check-circle"></i> {{ success }}
       <button type="button" class="close" data-dismiss="alert">&times;</button>
-    </div>
-    {% endif %}
-
-    {% if not core_available %}
-    <div class="alert alert-warning">
-      <i class="fa fa-warning"></i> <strong>{{ text_core_missing_title }}:</strong> {{ core_error }}
     </div>
     {% endif %}
 
@@ -76,7 +80,8 @@
       </div>
       <div class="panel-body">
         <ul class="nav nav-tabs">
-          <li class="active"><a href="#tab-profile" data-toggle="tab"><i class="fa fa-building"></i> {{ tab_profile }}</a></li>
+          <li class="active"><a href="#tab-wizard" data-toggle="tab"><i class="fa fa-magic"></i> {{ tab_wizard }}</a></li>
+          <li><a href="#tab-profile" data-toggle="tab"><i class="fa fa-building"></i> {{ tab_profile }}</a></li>
           <li>
             <a href="#tab-alerts" data-toggle="tab">
               <i class="fa fa-bell"></i> {{ tab_alerts }}
@@ -90,8 +95,96 @@
         </ul>
 
         <div class="tab-content" style="padding-top: 20px;">
+          <!-- TAB 0: 3-Step Quick Setup Wizard & Compliance Checklist -->
+          <div class="tab-pane active" id="tab-wizard">
+            <div class="row">
+              <div class="col-md-4">
+                <div class="panel panel-info">
+                  <div class="panel-heading"><strong>{{ wizard_step1_title }}</strong></div>
+                  <div class="panel-body">
+                    <p class="text-muted small">{{ wizard_step1_desc }}</p>
+                    <div class="checkbox">
+                      <label>
+                        <input type="checkbox" id="wiz-cross-border" {% if settings.role == 'hs_export' %}checked="checked"{% endif %} />
+                        {{ wizard_q_cross_border }}
+                      </label>
+                    </div>
+                    <div class="checkbox">
+                      <label>
+                        <input type="checkbox" id="wiz-other-sellers" {% if settings.role == 'ahs' %}checked="checked"{% endif %} />
+                        {{ wizard_q_other_sellers }}
+                      </label>
+                    </div>
+                    <div class="checkbox">
+                      <label>
+                        <input type="checkbox" id="wiz-infra-provider" {% if settings.role == 'infrastructure' %}checked="checked"{% endif %} />
+                        {{ wizard_q_infra_provider }}
+                      </label>
+                    </div>
+                    <hr />
+                    <div id="wizard-role-summary" class="alert alert-success" style="margin-bottom:0;">
+                      <strong>{{ wizard_detected_role }}:</strong> <code id="wizard-role-code">{{ settings.role }}</code>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-md-4">
+                <div class="panel panel-info">
+                  <div class="panel-heading"><strong>{{ wizard_step2_title }}</strong></div>
+                  <div class="panel-body">
+                    <p class="text-muted small">{{ wizard_step2_desc }}</p>
+                    <ul class="list-unstyled small">
+                      <li><strong>{{ entry_company_title }}:</strong> {{ settings.company_title ?: '-' }}</li>
+                      <li><strong>{{ entry_store_domain }}:</strong> {{ settings.store_domain ?: '-' }}</li>
+                      <li><strong>{{ entry_vkn_tckn }}:</strong> {{ settings.vkn_tckn ?: '-' }}</li>
+                      <li><strong>{{ entry_mersis_no }}:</strong> {{ settings.mersis_no ?: '-' }}</li>
+                      <li><strong>{{ entry_kep_address }}:</strong> {{ settings.kep_address ?: '-' }}</li>
+                      <li><strong>{{ entry_database_country }}:</strong> {{ settings.database_country ?: 'TR' }}</li>
+                      <li><strong>{{ entry_infrastructure_provider }}:</strong> {{ settings.infrastructure_provider ?: '-' }}</li>
+                      <li><strong>{{ entry_mobile_apps }}:</strong> {{ settings.mobile_apps ?: '-' }}</li>
+                    </ul>
+                    <button type="button" class="btn btn-sm btn-primary" onclick="$('a[href=&quot;#tab-profile&quot;]').tab('show');">
+                      <i class="fa fa-pencil"></i> {{ wizard_btn_edit_profile }}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-md-4">
+                <div class="panel panel-info">
+                  <div class="panel-heading"><strong>{{ wizard_step3_title }}</strong></div>
+                  <div class="panel-body">
+                    <p class="text-muted small">{{ wizard_step3_desc }}</p>
+                    <ul class="list-group" style="margin-bottom:10px;">
+                      {% for chk in compliance_checklist %}
+                      <li class="list-group-item">
+                        {% if chk.status == 'ok' %}
+                        <span class="label label-success pull-right">OK</span>
+                        {% elseif chk.status == 'danger' %}
+                        <span class="label label-danger pull-right">!</span>
+                        {% else %}
+                        <span class="label label-warning pull-right">?</span>
+                        {% endif %}
+                        <strong>{{ chk.label }}</strong><br />
+                        <small class="text-muted">{{ chk.detail }}</small>
+                      </li>
+                      {% endfor %}
+                    </ul>
+                    <button type="button" class="btn btn-xs btn-warning" onclick="$('a[href=&quot;#tab-legacy-qr&quot;]').tab('show');">
+                      <i class="fa fa-search"></i> {{ tab_legacy_qr }}
+                    </button>
+                    <button type="button" class="btn btn-xs btn-success" onclick="$('a[href=&quot;#tab-reports&quot;]').tab('show');">
+                      <i class="fa fa-file-excel-o"></i> {{ tab_reports }}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <!-- TAB 1: Profile & Settings -->
-          <div class="tab-pane active" id="tab-profile">
+          <div class="tab-pane" id="tab-profile">
             <form action="{{ action }}" method="post" enctype="multipart/form-data" id="form-ebsis-compliance" class="form-horizontal">
               <input type="hidden" name="store_id" value="{{ store_id }}" />
 
@@ -146,6 +239,26 @@
               </div>
 
               <div class="form-group">
+                <label class="col-sm-3 control-label" for="input-db-country">{{ entry_database_country }}</label>
+                <div class="col-sm-4">
+                  <input type="text" name="database_country" value="{{ settings.database_country }}" id="input-db-country" class="form-control" maxlength="2" placeholder="TR" />
+                  <p class="help-block">{{ help_database_country }}</p>
+                </div>
+                <label class="col-sm-2 control-label" for="input-infra-provider">{{ entry_infrastructure_provider }}</label>
+                <div class="col-sm-3">
+                  <input type="text" name="infrastructure_provider" value="{{ settings.infrastructure_provider }}" id="input-infra-provider" class="form-control" placeholder="OpenCart (Self-Hosted)" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="col-sm-3 control-label" for="input-mobile-apps">{{ entry_mobile_apps }}</label>
+                <div class="col-sm-9">
+                  <textarea name="mobile_apps" rows="2" id="input-mobile-apps" class="form-control" placeholder="iOS / Android uygulama adı veya mağaza bağlantısı">{{ settings.mobile_apps }}</textarea>
+                  <p class="help-block">{{ help_mobile_apps }}</p>
+                </div>
+              </div>
+
+              <div class="form-group">
                 <label class="col-sm-3 control-label" for="input-payment-providers">{{ entry_payment_providers }}</label>
                 <div class="col-sm-9">
                   <textarea name="payment_providers" rows="2" id="input-payment-providers" class="form-control">{{ settings.payment_providers }}</textarea>
@@ -175,13 +288,41 @@
 
               <div class="form-group">
                 <label class="col-sm-3 control-label">{{ entry_included_order_statuses }}</label>
-                <div class="col-sm-9">
+                <div class="col-sm-3">
                   <div class="well well-sm" style="height: 120px; overflow: auto;">
                     {% for status in order_statuses %}
                     <div class="checkbox">
                       <label>
                         <input type="checkbox" name="included_order_statuses[]" value="{{ status.order_status_id }}"
                                {% if status.order_status_id in settings.included_order_statuses %}checked="checked"{% endif %} />
+                        {{ status.name }}
+                      </label>
+                    </div>
+                    {% endfor %}
+                  </div>
+                </div>
+                <label class="col-sm-1 control-label">{{ entry_cancelled_order_statuses }}</label>
+                <div class="col-sm-2">
+                  <div class="well well-sm" style="height: 120px; overflow: auto;">
+                    {% for status in order_statuses %}
+                    <div class="checkbox">
+                      <label>
+                        <input type="checkbox" name="cancelled_order_statuses[]" value="{{ status.order_status_id }}"
+                               {% if status.order_status_id in settings.cancelled_order_statuses %}checked="checked"{% endif %} />
+                        {{ status.name }}
+                      </label>
+                    </div>
+                    {% endfor %}
+                  </div>
+                </div>
+                <label class="col-sm-1 control-label">{{ entry_refunded_order_statuses }}</label>
+                <div class="col-sm-2">
+                  <div class="well well-sm" style="height: 120px; overflow: auto;">
+                    {% for status in order_statuses %}
+                    <div class="checkbox">
+                      <label>
+                        <input type="checkbox" name="refunded_order_statuses[]" value="{{ status.order_status_id }}"
+                               {% if status.order_status_id in settings.refunded_order_statuses %}checked="checked"{% endif %} />
                         {{ status.name }}
                       </label>
                     </div>
@@ -300,8 +441,11 @@
             </div>
           </div>
 
-          <!-- TAB 3: Reports & CSV Export -->
+          <!-- TAB 3: Reports & CSV Export + Custom e-Devlet Template Header Import -->
           <div class="tab-pane" id="tab-reports">
+            <div class="alert alert-info small">
+              <i class="fa fa-info-circle"></i> {{ text_refund_calculation_note }}
+            </div>
             <div class="row">
               <div class="col-sm-4">
                 <label for="input-report-type">{{ entry_report_type }}</label>
@@ -327,6 +471,81 @@
             </div>
 
             <div id="report-result-box" style="margin-top: 15px;"></div>
+
+            <hr />
+            <h4><i class="fa fa-upload"></i> {{ text_custom_template_title }}</h4>
+            <p class="text-muted small">{{ text_custom_template_desc }}</p>
+            <div class="well well-sm">
+              <div class="row">
+                <div class="col-sm-3">
+                  <label for="input-tpl-id">{{ entry_template_id }}</label>
+                  <select id="input-tpl-id" class="form-control">
+                    <option value="cross_border_annual">cross_border_annual</option>
+                    <option value="ahs_monthly_vendors">ahs_monthly_vendors</option>
+                    <option value="infrastructure_monthly">infrastructure_monthly</option>
+                  </select>
+                </div>
+                <div class="col-sm-2">
+                  <label for="input-tpl-scope">{{ entry_template_scope }}</label>
+                  <select id="input-tpl-scope" class="form-control">
+                    <option value="store">{{ text_scope_store }}</option>
+                    <option value="global">{{ text_scope_global }}</option>
+                  </select>
+                </div>
+                <div class="col-sm-4">
+                  <label for="input-tpl-file">{{ entry_template_file }}</label>
+                  <input type="file" id="input-tpl-file" accept=".csv" class="form-control" />
+                </div>
+                <div class="col-sm-3" style="padding-top: 24px;">
+                  <button type="button" id="button-import-template" class="btn btn-success btn-sm">
+                    <i class="fa fa-upload"></i> {{ button_import_template }}
+                  </button>
+                  <button type="button" id="button-reset-template" class="btn btn-default btn-sm">
+                    <i class="fa fa-undo"></i> {{ button_reset_template }}
+                  </button>
+                </div>
+              </div>
+              <div class="row" style="margin-top: 10px;">
+                <div class="col-sm-12">
+                  <label for="input-tpl-paste">{{ entry_template_paste }}</label>
+                  <textarea id="input-tpl-paste" rows="2" class="form-control" placeholder="ULKE_KODU;ODEME_YONTEMI;SIPARIS_ADEDI;NET_TUTAR_TRY"></textarea>
+                </div>
+              </div>
+              <div id="template-import-result" style="margin-top: 10px;"></div>
+            </div>
+
+            {% if custom_templates %}
+            <div class="table-responsive">
+              <table class="table table-bordered table-condensed">
+                <thead>
+                  <tr>
+                    <th>{{ entry_template_id }}</th>
+                    <th>{{ column_version }}</th>
+                    <th>Delimiter</th>
+                    <th>{{ column_status }}</th>
+                    <th>Headers</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for tpl in custom_templates %}
+                  <tr>
+                    <td><code>{{ tpl.template_id }}</code></td>
+                    <td>{{ tpl.schema_version }}</td>
+                    <td><code>{{ tpl.delimiter }}</code></td>
+                    <td>
+                      {% if tpl.is_custom %}
+                      <span class="label label-info">Custom (e-Devlet)</span>
+                      {% else %}
+                      <span class="label label-default">Built-in</span>
+                      {% endif %}
+                    </td>
+                    <td><small><code>{{ tpl.headers|join(', ') }}</code></small></td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            {% endif %}
 
             <hr />
             <h4>{{ text_csv_archives }}</h4>
@@ -460,18 +679,36 @@
         </div>
       </div>
     </div>
+    {% endif %}
   </div>
 </div>
 
+{% if core_available %}
 <script type="text/javascript"><!--
+function syncWizardRole() {
+  var isInfra = $('#wiz-infra-provider').is(':checked');
+  var isAhs = $('#wiz-other-sellers').is(':checked');
+  var isExport = $('#wiz-cross-border').is(':checked');
+  var role = 'hs';
+  if (isInfra) {
+    role = 'infrastructure';
+  } else if (isAhs) {
+    role = 'ahs';
+  } else if (isExport) {
+    role = 'hs_export';
+  }
+  $('#input-role').val(role);
+  $('#wizard-role-code').text(role);
+}
+$('#wiz-cross-border, #wiz-other-sellers, #wiz-infra-provider').on('change', syncWizardRole);
+
 $('#input-store-selector').on('change', function() {
   var storeId = $(this).val();
   window.location.href = '{{ store_switch_base_url|replace({"&amp;": "&"}) }}&store_id=' + encodeURIComponent(storeId);
 });
 
 $('.btn-ack-alert').on('click', function() {
-  var btn = $(this);
-  var eventId = btn.data('event-id');
+  var eventId = $(this).data('event-id');
   $.ajax({
     url: '{{ url_acknowledge_alert }}',
     type: 'post',
@@ -507,13 +744,72 @@ $('#button-generate-report').on('click', function() {
       }
       var statusClass = json.validation && json.validation.valid ? 'alert-success' : 'alert-warning';
       var html = '<div class="alert ' + statusClass + '">';
-      html += '<strong>' + $('<div/>').text(json.filename).html() + '</strong> (' + json.row_count + ' rows) ';
+      html += '<strong>' + $('<div/>').text(json.filename).html() + '</strong> (' + json.row_count + ' rows, delimiter: <code>' + $('<div/>').text(json.delimiter || ',').html() + '</code>) ';
       html += '<a class="btn btn-xs btn-primary pull-right" href="' + json.download_url + '"><i class="fa fa-download"></i> Download CSV</a>';
       if (json.empty_period_notice) {
         html += '<p style="margin-top:8px;">' + $('<div/>').text(json.empty_period_notice).html() + '</p>';
       }
+      if (json.warnings && json.warnings.length > 0) {
+        html += '<ul style="margin-top:8px;margin-bottom:0;">';
+        json.warnings.forEach(function(w) { html += '<li>' + $('<div/>').text(w).html() + '</li>'; });
+        html += '</ul>';
+      }
       html += '</div>';
       $('#report-result-box').html(html);
+    }
+  });
+});
+
+$('#button-import-template').on('click', function() {
+  var btn = $(this);
+  btn.prop('disabled', true);
+  var fd = new FormData();
+  fd.append('action_mode', 'import');
+  fd.append('template_id', $('#input-tpl-id').val());
+  fd.append('scope', $('#input-tpl-scope').val());
+  fd.append('sample_csv', $('#input-tpl-paste').val());
+  var fileInput = document.getElementById('input-tpl-file');
+  if (fileInput && fileInput.files && fileInput.files[0]) {
+    fd.append('template_file', fileInput.files[0]);
+  }
+  $.ajax({
+    url: '{{ url_import_template }}',
+    type: 'post',
+    dataType: 'json',
+    data: fd,
+    processData: false,
+    contentType: false,
+    complete: function() { btn.prop('disabled', false); },
+    success: function(json) {
+      if (json.error) {
+        $('#template-import-result').html('<div class="alert alert-danger">' + $('<div/>').text(json.error).html() + '</div>');
+        return;
+      }
+      var msg = (json.message || 'Imported') + ' — delimiter: <code>' + $('<div/>').text(json.delimiter || ',').html() + '</code>, headers: <code>' + $('<div/>').text((json.headers || []).join(', ')).html() + '</code>';
+      $('#template-import-result').html('<div class="alert alert-success">' + msg + '</div>');
+    }
+  });
+});
+
+$('#button-reset-template').on('click', function() {
+  var btn = $(this);
+  btn.prop('disabled', true);
+  $.ajax({
+    url: '{{ url_import_template }}',
+    type: 'post',
+    dataType: 'json',
+    data: {
+      action_mode: 'clear',
+      template_id: $('#input-tpl-id').val(),
+      scope: $('#input-tpl-scope').val()
+    },
+    complete: function() { btn.prop('disabled', false); },
+    success: function(json) {
+      if (json.error) {
+        $('#template-import-result').html('<div class="alert alert-danger">' + $('<div/>').text(json.error).html() + '</div>');
+      } else {
+        $('#template-import-result').html('<div class="alert alert-info">' + $('<div/>').text(json.message || 'Reset').html() + '</div>');
+      }
     }
   });
 });
@@ -595,4 +891,5 @@ $('#button-run-migrations').on('click', function() {
   });
 });
 //--></script>
+{% endif %}
 {{ footer }}

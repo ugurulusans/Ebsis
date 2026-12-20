@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Ebsis\Compliance\Controller\Adminhtml\Compliance;
 
-use Ebsis\Compliance\Model\ComplianceService;
+use Ebsis\Compliance\Model\ComplianceServiceProvider;
 use Magento\Backend\App\Action;
 use Magento\Backend\App\Action\Context;
 use Magento\Framework\App\Action\HttpPostActionInterface;
@@ -21,7 +21,7 @@ class ScanQr extends Action implements HttpPostActionInterface
 
     public function __construct(
         Context $context,
-        private readonly ComplianceService $complianceService,
+        private readonly ComplianceServiceProvider $complianceServiceProvider,
         private readonly JsonFactory $resultJsonFactory
     ) {
         parent::__construct($context);
@@ -31,9 +31,18 @@ class ScanQr extends Action implements HttpPostActionInterface
     {
         $resultJson = $this->resultJsonFactory->create();
 
+        if (!$this->complianceServiceProvider->isCoreAvailable()) {
+            return $resultJson->setHttpResponseCode(500)->setData([
+                'success' => false,
+                'count' => 0,
+                'findings' => [],
+                'error' => $this->complianceServiceProvider->getCoreMissingMessage(),
+            ]);
+        }
+
         try {
             $storeKey = trim((string) $this->getRequest()->getParam('store_key', ''));
-            $findings = $this->complianceService->scanLegacyQrRemnants($storeKey !== '' ? $storeKey : null);
+            $findings = $this->complianceServiceProvider->get()->scanLegacyQrRemnants($storeKey !== '' ? $storeKey : null);
 
             $serialized = [];
             foreach ($findings as $finding) {

@@ -155,6 +155,20 @@ class ConfigStorageAdapter implements ConfigStorageInterface
         $primaryDomain = $domains[0] ?? '';
         $paymentProviders = $this->collectActivePaymentProviders($scope['storeId'], $scopeType, $scopeId);
         $carriers = $this->collectActiveShippingProviders($scopeType, $scopeId);
+        $mobileApps = $this->collectMobileApps($scopeType, $scopeId);
+        $infrastructureProvider = trim((string) ($this->scopeConfig->getValue(
+            'ebsis_compliance/registration/infrastructure_provider',
+            $scopeType,
+            $scopeId
+        ) ?? ''));
+        if ($infrastructureProvider === '') {
+            $infrastructureProvider = 'Magento 2 / Adobe Commerce';
+        }
+        $databaseCountry = strtoupper(trim((string) ($this->scopeConfig->getValue(
+            'ebsis_compliance/registration/database_country',
+            $scopeType,
+            $scopeId
+        ) ?? '')));
 
         return new ConfigSnapshot(
             storeKey: $scope['storeKey'],
@@ -166,14 +180,16 @@ class ConfigStorageAdapter implements ConfigStorageInterface
             role: (string) ($this->scopeConfig->getValue('ebsis_compliance/general/role', $scopeType, $scopeId) ?: 'hs'),
             paymentProviders: $paymentProviders,
             carriers: $carriers,
-            infrastructureProvider: 'Magento 2 / Adobe Commerce',
-            mobileApps: [],
+            infrastructureProvider: $infrastructureProvider,
+            mobileApps: $mobileApps,
             extra: [
                 'declared_domains' => $domains,
+                'database_country' => $databaseCountry,
                 'trade_registry_number' => trim((string) ($this->scopeConfig->getValue('ebsis_compliance/registration/trade_registry_number', $scopeType, $scopeId) ?? '')),
                 'website_id' => $scope['websiteId'],
                 'store_id' => $scope['storeId'],
-            ]
+            ],
+            databaseCountry: $databaseCountry !== '' ? $databaseCountry : null
         );
     }
 
@@ -399,6 +415,30 @@ class ConfigStorageAdapter implements ConfigStorageInterface
         return $providers;
     }
 
+    /**
+     * @return string[]
+     */
+    private function collectMobileApps(string $scopeType, int $scopeId): array
+    {
+        $raw = (string) ($this->scopeConfig->getValue(
+            'ebsis_compliance/registration/mobile_apps',
+            $scopeType,
+            $scopeId
+        ) ?? '');
+
+        $apps = [];
+        foreach (preg_split('/\r\n|\r|\n/', $raw) ?: [] as $line) {
+            $clean = trim($line);
+            if ($clean !== '') {
+                $apps[] = $clean;
+            }
+        }
+
+        $apps = array_values(array_unique($apps));
+        sort($apps);
+        return $apps;
+    }
+
     private function normalizeConfigPath(string $key): string
     {
         $trimmed = trim($key, '/');
@@ -435,6 +475,8 @@ class ConfigStorageAdapter implements ConfigStorageInterface
             str_contains($field, 'payment') => 'payment',
             str_contains($field, 'carrier') || str_contains($field, 'shipping') => 'shipping',
             str_contains($field, 'domain') => 'domain',
+            str_contains($field, 'database') || str_contains($field, 'infrastructure') => 'infrastructure',
+            str_contains($field, 'mobile') => 'mobile_app',
             str_contains($field, 'vkn') || str_contains($field, 'mersis') || str_contains($field, 'trade_registry') => 'company',
             str_contains($field, 'role') => 'role',
             default => 'general',

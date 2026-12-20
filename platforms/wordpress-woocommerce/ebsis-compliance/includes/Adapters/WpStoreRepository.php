@@ -7,6 +7,17 @@ final class WpStoreRepository implements \Ebsis\Core\Contracts\StoreRepositoryIn
 {
     public const GLOBAL_SCOPE = '__global__';
 
+    public static function defaults(): array
+    {
+        $defaults = ['domain'=>wp_parse_url(home_url(),PHP_URL_HOST),
+            'infrastructureProvider'=>'WordPress / WooCommerce','mobileApps'=>[],'extra'=>[]];
+        foreach (['vkn'=>'vkn','mersis'=>'mersis','kep'=>'kep','databaseCountry'=>'database_country'] as $field=>$option) {
+            $value = get_option('woocommerce_store_'.$option,get_option('woocommerce_'.$option,get_option($option,'')));
+            $defaults[$field] = is_string($value) ? sanitize_text_field($value) : '';
+        }
+        return $defaults;
+    }
+
     public static function mappings(string $input): array
     {
         $map = [];
@@ -68,10 +79,12 @@ final class WpStoreRepository implements \Ebsis\Core\Contracts\StoreRepositoryIn
         try {
             return self::within($storeKey,static function ($slug) use ($storeKey) {
                 $config = get_option('ebsis_config',[])[$slug]['settings'] ?? [];
+                $config += self::defaults();
                 return new StoreContext($storeKey,self::profiles()[$slug],$config['domain'] ?? wp_parse_url(home_url(),PHP_URL_HOST),
                     $config['vkn'] ?? '',$config['mersis'] ?? '',$config['kep'] ?? '',$config['role'] ?? 'hs',
                     get_option('woocommerce_currency','TRY'),self::mappings($config['payment'] ?? ''),
-                    self::mappings($config['shipping'] ?? ''));
+                    self::mappings($config['shipping'] ?? ''),$config['infrastructureProvider'],$config['mobileApps'],
+                    metadata:['databaseCountry'=>$config['databaseCountry'],'extra'=>$config['extra']]);
             });
         } catch (\InvalidArgumentException) { return null; }
     }

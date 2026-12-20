@@ -41,29 +41,80 @@ class ComplianceService
     public const REPORT_AHS_VENDORS = 'ahs';
     public const REPORT_INFRASTRUCTURE = 'infrastructure';
 
+    public const CORE_MISSING_MESSAGE = 'Eklenti paketi eksik yüklenmiş. Lütfen tam kurulum paketini veya `composer require ebsis/core` adımını tamamlayın.';
+
     private const REPORT_TO_TEMPLATE_ID = [
         self::REPORT_CROSS_BORDER => 'cross_border_annual',
         self::REPORT_AHS_VENDORS => 'ahs_monthly_vendors',
         self::REPORT_INFRASTRUCTURE => 'infrastructure_monthly',
     ];
 
+    private const COLUMN_KEY_LABELS_TR = [
+        'year' => 'Yıl',
+        'period_year' => 'Dönem Yılı',
+        'period_month' => 'Dönem Ayı',
+        'country_code' => 'Ülke Kodu',
+        'payment_method' => 'Ödeme Yöntemi',
+        'order_count' => 'İşlem / Sipariş Adedi',
+        'net_amount_try' => 'Toplam Net Tutar (TRY)',
+        'vkn_tckn' => 'VKN / TCKN',
+        'client_vkn_tckn' => 'Hizmet Alan VKN / TCKN',
+        'mersis_no' => 'MERSİS No',
+        'trade_name' => 'Ticaret Unvanı',
+        'province_code' => 'İl Plaka Kodu',
+        'category_code' => 'Kategori Kodu',
+        'gross_volume_try' => 'İşlem Hacmi (TRY)',
+        'domain' => 'Alan Adı',
+        'service_start_date' => 'Hizmet Başlangıç Tarihi',
+        'status' => 'Durum',
+    ];
+
     public function __construct(
-        private readonly StoreContextResolver $storeContextResolver,
-        private readonly ConfigStorageAdapter $configStorageAdapter,
-        private readonly VendorProviderAdapter $vendorProviderAdapter,
-        private readonly CrossBorderReportBuilder $crossBorderReportBuilder,
-        private readonly CsvExporter $csvExporter,
-        private readonly CsvValidator $csvValidator,
-        private readonly TemplateRegistry $templateRegistry,
-        private readonly ChangeDetector $changeDetector,
-        private readonly ComplianceCalendar $complianceCalendar,
-        private readonly LegacyQrScanner $legacyQrScanner,
-        private readonly Updater $updater,
         private readonly ResourceConnection $resourceConnection,
         private readonly ScopeConfigInterface $scopeConfig,
         private readonly ProductMetadataInterface $productMetadata,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly ?StoreContextResolver $storeContextResolver = null,
+        private readonly ?ConfigStorageAdapter $configStorageAdapter = null,
+        private readonly ?VendorProviderAdapter $vendorProviderAdapter = null,
+        private readonly ?CrossBorderReportBuilder $crossBorderReportBuilder = null,
+        private readonly ?CsvExporter $csvExporter = null,
+        private readonly ?CsvValidator $csvValidator = null,
+        private readonly ?TemplateRegistry $templateRegistry = null,
+        private readonly ?ChangeDetector $changeDetector = null,
+        private readonly ?ComplianceCalendar $complianceCalendar = null,
+        private readonly ?LegacyQrScanner $legacyQrScanner = null,
+        private readonly ?Updater $updater = null
     ) {
+    }
+
+    /**
+     * Checks whether the required ebsis/core library is loaded and available.
+     */
+    public static function isCoreAvailable(): bool
+    {
+        if (function_exists('ebsis_compliance_core_available')) {
+            return ebsis_compliance_core_available();
+        }
+
+        if (defined('EBSIS_MAGENTO_CORE_AVAILABLE')) {
+            return (bool) constant('EBSIS_MAGENTO_CORE_AVAILABLE');
+        }
+
+        return class_exists('Ebsis\\Core\\Services\\ComplianceCalendar');
+    }
+
+    public static function getCoreMissingMessage(): string
+    {
+        if (function_exists('ebsis_compliance_core_missing_message')) {
+            return ebsis_compliance_core_missing_message();
+        }
+
+        if (defined('EBSIS_MAGENTO_CORE_MISSING_MESSAGE')) {
+            return (string) constant('EBSIS_MAGENTO_CORE_MISSING_MESSAGE');
+        }
+
+        return self::CORE_MISSING_MESSAGE;
     }
 
     /**
@@ -74,6 +125,8 @@ class ComplianceService
      */
     public function detectChangesForStore(string $storeKey): array
     {
+        $this->assertCoreAvailable();
+
         $previous = $this->configStorageAdapter->getLatestSnapshot($storeKey);
         $current = $this->configStorageAdapter->buildCurrentSnapshot($storeKey);
 
@@ -127,6 +180,8 @@ class ComplianceService
      */
     public function exportCsvReport(string $storeKey, string $reportType, string $period): array
     {
+        $this->assertCoreAvailable();
+
         $normalizedType = strtolower(trim($reportType));
         $templateId = self::REPORT_TO_TEMPLATE_ID[$normalizedType] ?? null;
         if ($templateId === null) {
@@ -210,11 +265,462 @@ class ComplianceService
      */
     public function validateCsvContent(string $csvContent, string $reportType, ?string $storeKey = null): array
     {
+        $this->assertCoreAvailable();
+
         $normalizedType = strtolower(trim($reportType));
         $templateId = self::REPORT_TO_TEMPLATE_ID[$normalizedType] ?? $normalizedType;
         $template = $this->templateRegistry->get($templateId, $storeKey);
 
         return $this->csvValidator->validate($csvContent, $template);
+    }
+
+    /**
+     * Imports a user-uploaded blank e-Devlet sample CSV header for a store scope
+     * via TemplateRegistry::importCustomCsvHeader() and returns a plain Turkish summary.
+     *
+     * @return array{
+     *     template_id: string,
+     *     schema_version: string,
+     *     store_key: string,
+     *     delimiter: string,
+     *     is_custom_override: bool,
+     *     column_count: int,
+     *     columns: array<int, array{index: int, header: string, mapped_key: string, label_tr: string, type: string, required: bool}>,
+     *     summary_tr: string
+     * }
+     */
+    public function importCustomTemplate(
+        string $reportType,
+        string $sampleCsvContent,
+        ?string $storeKey = null
+    ): array {
+        $this->assertCoreAvailable();
+
+        $normalizedType = strtolower(trim($reportType));
+        $templateId = self::REPORT_TO_TEMPLATE_ID[$normalizedType] ?? $normalizedType;
+        $cleanStoreKey = ($storeKey !== null && trim($storeKey) !== '') ? trim($storeKey) : null;
+
+        $definition = $this->templateRegistry->importCustomCsvHeader(
+            templateId: $templateId,
+            sampleCsvContent: $sampleCsvContent,
+            storeKey: $cleanStoreKey
+        );
+
+        $columns = [];
+        $columnSummaryParts = [];
+        foreach ($definition->columns as $idx => $col) {
+            $header = (string) ($col['header'] ?? '');
+            $mappedKey = (string) ($col['key'] ?? '');
+            $labelTr = self::COLUMN_KEY_LABELS_TR[$mappedKey] ?? $mappedKey;
+            $columns[] = [
+                'index' => $idx + 1,
+                'header' => $header,
+                'mapped_key' => $mappedKey,
+                'label_tr' => $labelTr,
+                'type' => (string) ($col['type'] ?? 'string'),
+                'required' => (bool) ($col['required'] ?? true),
+            ];
+            $columnSummaryParts[] = sprintf('%s → %s', $header, $labelTr);
+        }
+
+        $scopeLabel = $cleanStoreKey ?? 'Tüm Mağazalar (Global)';
+        $summaryTr = sprintf(
+            'Özel e-Devlet şablonu kaydedildi (%s | Kapsam: %s | Ayraç: "%s"). Eşleşen %d sütun: %s.',
+            $definition->templateId,
+            $scopeLabel,
+            $definition->delimiter,
+            count($columns),
+            implode(', ', $columnSummaryParts)
+        );
+
+        return [
+            'template_id' => $definition->templateId,
+            'schema_version' => $definition->schemaVersion,
+            'store_key' => $cleanStoreKey ?? 'global',
+            'delimiter' => $definition->delimiter,
+            'is_custom_override' => $definition->isCustomOverride,
+            'column_count' => count($columns),
+            'columns' => $columns,
+            'summary_tr' => $summaryTr,
+        ];
+    }
+
+    /**
+     * Resets a store's custom e-Devlet CSV header override back to the built-in template.
+     */
+    public function resetCustomTemplate(string $reportType, ?string $storeKey = null): string
+    {
+        $this->assertCoreAvailable();
+
+        $normalizedType = strtolower(trim($reportType));
+        $templateId = self::REPORT_TO_TEMPLATE_ID[$normalizedType] ?? $normalizedType;
+        $cleanStoreKey = ($storeKey !== null && trim($storeKey) !== '') ? trim($storeKey) : null;
+
+        $this->templateRegistry->clearCustomOverride($templateId, $cleanStoreKey);
+
+        return sprintf(
+            'Özel e-Devlet şablonu sıfırlandı; %s için yerleşik varsayılan şablon yeniden etkinleştirildi.',
+            $templateId
+        );
+    }
+
+    /**
+     * Returns status overview of active CSV templates (built-in vs custom e-Devlet override).
+     *
+     * @return array<int, array{report_type: string, template_id: string, schema_version: string, is_custom: bool, delimiter: string, headers: string[]}>
+     */
+    public function getTemplateOverview(?string $storeKey = null): array
+    {
+        if (!self::isCoreAvailable()) {
+            return [];
+        }
+
+        $overview = [];
+        foreach (self::REPORT_TO_TEMPLATE_ID as $reportType => $templateId) {
+            try {
+                $def = $this->templateRegistry->get($templateId, $storeKey);
+                $overview[] = [
+                    'report_type' => $reportType,
+                    'template_id' => $def->templateId,
+                    'schema_version' => $def->schemaVersion,
+                    'is_custom' => $def->isCustomOverride,
+                    'delimiter' => $def->delimiter,
+                    'headers' => $def->getHeaders(),
+                ];
+            } catch (\Throwable $e) {
+                $this->logger->debug('Ebsis_Compliance: Could not load template ' . $templateId . ': ' . $e->getMessage());
+            }
+        }
+
+        return $overview;
+    }
+
+    /**
+     * Returns the latest AHS multi-vendor provider status for dashboard display.
+     *
+     * @return array<string, mixed>
+     */
+    public function getVendorProviderStatus(): array
+    {
+        $this->assertCoreAvailable();
+
+        return $this->vendorProviderAdapter->getLastStatus();
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function getStoreHierarchySummary(): array
+    {
+        $this->assertCoreAvailable();
+
+        return $this->storeContextResolver->getStoreHierarchySummary();
+    }
+
+    public function getGlobalScopeMode(): string
+    {
+        $this->assertCoreAvailable();
+
+        return $this->storeContextResolver->getGlobalScopeMode();
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function getPendingChangeEvents(?string $storeKey = null, int $limit = 50): array
+    {
+        $this->assertCoreAvailable();
+
+        return $this->configStorageAdapter->getPendingChangeEvents($storeKey, $limit);
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function getAllUpcomingReminders(): array
+    {
+        $this->assertCoreAvailable();
+
+        $items = [];
+        foreach ($this->storeContextResolver->getActiveStores() as $store) {
+            foreach ($this->getRemindersForStore($store) as $reminder) {
+                if ($reminder instanceof ReminderItem) {
+                    $items[] = $reminder->toArray();
+                }
+            }
+        }
+
+        usort(
+            $items,
+            static fn (array $a, array $b): int => strcmp((string) ($a['due_at'] ?? ''), (string) ($b['due_at'] ?? ''))
+        );
+
+        return $items;
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function getRecentArchives(?string $storeKey = null, int $limit = 15): array
+    {
+        $this->assertCoreAvailable();
+
+        return $this->configStorageAdapter->getRecentArchives($storeKey, $limit);
+    }
+
+    /**
+     * Builds a plain Turkish non-technical Quick Start & Compliance Checklist for Adminhtml Dashboard.
+     *
+     * @return array<int, array{key: string, status: string, icon: string, title: string, detail: string, action_label: ?string}>
+     */
+    public function buildComplianceChecklist(): array
+    {
+        if (!self::isCoreAvailable()) {
+            return [[
+                'key' => 'core_package',
+                'status' => 'error',
+                'icon' => '❌',
+                'title' => 'Eklenti Çekirdek Paketi (ebsis-core)',
+                'detail' => self::getCoreMissingMessage(),
+                'action_label' => null,
+            ]];
+        }
+
+        $checklist = [];
+        $stores = $this->storeContextResolver->getStoreHierarchySummary();
+        $activeStores = array_values(array_filter($stores, static fn (array $s): bool => !empty($s['enabled'])));
+
+        // 1. VKN / MERSIS / KEP registration readiness
+        $missingVkn = [];
+        $missingKep = [];
+        $missingMersis = [];
+        $missingDbCountry = [];
+        $hasExportRole = false;
+        $hasAhsRole = false;
+
+        foreach ($activeStores as $row) {
+            $label = (string) $row['store_key'];
+            if (trim((string) ($row['vkn_tckn'] ?? '')) === '') {
+                $missingVkn[] = $label;
+            }
+            if (trim((string) ($row['kep'] ?? '')) === '') {
+                $missingKep[] = $label;
+            }
+            if (trim((string) ($row['mersis'] ?? '')) === '') {
+                $missingMersis[] = $label;
+            }
+            if (trim((string) ($row['database_country'] ?? '')) === '') {
+                $missingDbCountry[] = $label;
+            }
+            if (($row['role'] ?? '') === 'hs_export') {
+                $hasExportRole = true;
+            }
+            if (($row['role'] ?? '') === 'ahs') {
+                $hasAhsRole = true;
+            }
+        }
+
+        if ($activeStores === []) {
+            $checklist[] = [
+                'key' => 'registration_identity',
+                'status' => 'error',
+                'icon' => '❌',
+                'title' => 'ETBİS Kayıt & Firma Kimlik Bilgileri (VKN / MERSİS / KEP)',
+                'detail' => 'ETBİS takibi etkinleştirilmiş aktif mağaza bulunamadı. ETBİS Ayarları ekranından mağazanızı etkinleştirip VKN/TCKN, MERSİS ve KEP bilgilerini girin.',
+                'action_label' => 'ETBİS Ayarlarını Aç',
+            ];
+        } elseif ($missingVkn !== []) {
+            $checklist[] = [
+                'key' => 'registration_identity',
+                'status' => 'error',
+                'icon' => '❌',
+                'title' => 'ETBİS Kayıt & Firma Kimlik Bilgileri (VKN / MERSİS / KEP)',
+                'detail' => sprintf('VKN/TCKN eksik mağazalar: %s. e-Devlet ETBİS kaydı ve CSV doğrulama için zorunludur.', implode(', ', $missingVkn)),
+                'action_label' => 'ETBİS Ayarlarını Aç',
+            ];
+        } elseif ($missingKep !== [] || $missingMersis !== []) {
+            $parts = [];
+            if ($missingKep !== []) {
+                $parts[] = 'KEP eksik: ' . implode(', ', $missingKep);
+            }
+            if ($missingMersis !== []) {
+                $parts[] = 'MERSİS eksik (tüzel kişiler için): ' . implode(', ', $missingMersis);
+            }
+            $checklist[] = [
+                'key' => 'registration_identity',
+                'status' => 'warning',
+                'icon' => '⚠️',
+                'title' => 'ETBİS Kayıt & Firma Kimlik Bilgileri (VKN / MERSİS / KEP)',
+                'detail' => implode(' | ', $parts) . '. Eksik alanları ETBİS Ayarları üzerinden tamamlayın.',
+                'action_label' => 'ETBİS Ayarlarını Aç',
+            ];
+        } else {
+            $checklist[] = [
+                'key' => 'registration_identity',
+                'status' => 'ok',
+                'icon' => '✅',
+                'title' => 'ETBİS Kayıt & Firma Kimlik Bilgileri (VKN / MERSİS / KEP)',
+                'detail' => sprintf('%d aktif mağaza kapsamında VKN/TCKN, MERSİS ve KEP bilgileri tanımlı.', count($activeStores)),
+                'action_label' => null,
+            ];
+        }
+
+        // 2. Database Hosting Country & Infrastructure Provider
+        if ($missingDbCountry !== []) {
+            $checklist[] = [
+                'key' => 'database_country',
+                'status' => 'warning',
+                'icon' => '⚠️',
+                'title' => 'Veritabanının Barındığı Ülke & Altyapı Bilgisi',
+                'detail' => sprintf('Veritabanı ülkesi (ör. TR, DE) henüz seçilmemiş mağazalar: %s. ETBİS kaydında veritabanı lokasyonu zorunludur.', implode(', ', $missingDbCountry)),
+                'action_label' => 'ETBİS Ayarlarını Aç',
+            ];
+        } else {
+            $checklist[] = [
+                'key' => 'database_country',
+                'status' => 'ok',
+                'icon' => '✅',
+                'title' => 'Veritabanının Barındığı Ülke & Altyapı Bilgisi',
+                'detail' => 'Tüm aktif mağazalarda veritabanı ülkesi ve altyapı sağlayıcı bilgisi tanımlı.',
+                'action_label' => null,
+            ];
+        }
+
+        // 3. Legacy ETBIS QR Remnants (deprecated Aug/Sep 2025)
+        try {
+            $qrFindings = $this->scanLegacyQrRemnants();
+            if ($qrFindings !== []) {
+                $checklist[] = [
+                    'key' => 'legacy_qr',
+                    'status' => 'warning',
+                    'icon' => '⚠️',
+                    'title' => 'Eski ETBİS Karekod (QR) Kalıntı Kontrolü',
+                    'detail' => sprintf('CMS blok/sayfa veya tema tasarım ayarlarında %d adet eski ETBİS karekod kalıntısı bulundu. Karekod uygulaması 2025 yılında sona erdi; aşağıdaki tarayıcıyla yerlerini görüp temizleyin.', count($qrFindings)),
+                    'action_label' => null,
+                ];
+            } else {
+                $checklist[] = [
+                    'key' => 'legacy_qr',
+                    'status' => 'ok',
+                    'icon' => '✅',
+                    'title' => 'Eski ETBİS Karekod (QR) Kalıntı Kontrolü',
+                    'detail' => 'CMS blokları, sayfalar ve tema üst/alt alanlarında eski ETBİS karekod kalıntısı tespit edilmedi.',
+                    'action_label' => null,
+                ];
+            }
+        } catch (\Throwable $e) {
+            $checklist[] = [
+                'key' => 'legacy_qr',
+                'status' => 'warning',
+                'icon' => '⚠️',
+                'title' => 'Eski ETBİS Karekod (QR) Kalıntı Kontrolü',
+                'detail' => 'Otomatik karekod ön taraması tamamlanamadı; aşağıdaki "Eski Karekod Kalıntılarını Tara" düğmesini kullanın.',
+                'action_label' => null,
+            ];
+        }
+
+        // 4. 30-Day Change Alerts
+        $pendingChanges = $this->configStorageAdapter->getPendingChangeEvents(null, 50);
+        if ($pendingChanges !== []) {
+            $checklist[] = [
+                'key' => 'change_alerts',
+                'status' => 'warning',
+                'icon' => '⚠️',
+                'title' => '30 Günlük ETBİS Değişiklik Bildirimi',
+                'detail' => sprintf('Bekleyen %d adet yapılandırma değişikliği (KEP, ödeme, kargo, alan adı veya veritabanı ülkesi) bulunuyor. 30 gün içinde e-Devlet ETBİS ekranından güncelleyin.', count($pendingChanges)),
+                'action_label' => null,
+            ];
+        } else {
+            $checklist[] = [
+                'key' => 'change_alerts',
+                'status' => 'ok',
+                'icon' => '✅',
+                'title' => '30 Günlük ETBİS Değişiklik Bildirimi',
+                'detail' => 'Bekleyen 30 günlük yapılandırma değişikliği uyarısı yok.',
+                'action_label' => null,
+            ];
+        }
+
+        // 5. March 31 Annual Export / Monthly CSV Deadlines
+        $overdueCount = 0;
+        $dueSoonCount = 0;
+        foreach ($this->storeContextResolver->getActiveStores() as $storeContext) {
+            foreach ($this->getRemindersForStore($storeContext) as $reminder) {
+                if ($reminder->status === ReminderItem::STATUS_OVERDUE) {
+                    $overdueCount++;
+                } elseif ($reminder->status === ReminderItem::STATUS_DUE_SOON) {
+                    $dueSoonCount++;
+                }
+            }
+        }
+
+        if ($overdueCount > 0) {
+            $checklist[] = [
+                'key' => 'csv_deadlines',
+                'status' => 'error',
+                'icon' => '❌',
+                'title' => '31 Mart Yıllık E-İhracat & Aylık CSV Bildirimleri',
+                'detail' => sprintf('Süresi geçmiş %d adet ETBİS CSV bildirimi var. CSV raporunu indirip doğrulayarak derhal e-Devlet ETBİS portalına yükleyin.', $overdueCount),
+                'action_label' => null,
+            ];
+        } elseif ($dueSoonCount > 0) {
+            $checklist[] = [
+                'key' => 'csv_deadlines',
+                'status' => 'warning',
+                'icon' => '⚠️',
+                'title' => '31 Mart Yıllık E-İhracat & Aylık CSV Bildirimleri',
+                'detail' => sprintf('Yaklaşan %d adet bildirim son tarihi bulunuyor. Aşağıdaki CSV dışa aktarım ve doğrulama araçlarıyla dosyanızı şimdiden hazırlayın.', $dueSoonCount),
+                'action_label' => null,
+            ];
+        } else {
+            $roleHint = $hasExportRole
+                ? 'Yurt dışı satış yapan mağazalar için 31 Mart yıllık CSV takvimi izleniyor.'
+                : 'Yaklaşan gecikmiş CSV bildirimi bulunmuyor.';
+            $checklist[] = [
+                'key' => 'csv_deadlines',
+                'status' => 'ok',
+                'icon' => '✅',
+                'title' => '31 Mart Yıllık E-İhracat & Aylık CSV Bildirimleri',
+                'detail' => $roleHint,
+                'action_label' => null,
+            ];
+        }
+
+        // 6. AHS Vendor Provider Status (when an AHS store exists or last status has error)
+        $vendorStatus = $this->getVendorProviderStatus();
+        if ($hasAhsRole || ($vendorStatus['status'] ?? '') === 'error') {
+            $vStatus = (string) ($vendorStatus['status'] ?? 'warning');
+            $checklist[] = [
+                'key' => 'ahs_vendor_provider',
+                'status' => $vStatus,
+                'icon' => $vStatus === 'ok' ? '✅' : ($vStatus === 'error' ? '❌' : '⚠️'),
+                'title' => 'Pazaryeri (AHS) Satıcı Veri Sağlayıcı Bağlantısı',
+                'detail' => (string) ($vendorStatus['message'] ?? ''),
+                'action_label' => null,
+            ];
+        }
+
+        return $checklist;
+    }
+
+    private function assertCoreAvailable(): void
+    {
+        if (
+            !self::isCoreAvailable()
+            || $this->storeContextResolver === null
+            || $this->configStorageAdapter === null
+            || $this->vendorProviderAdapter === null
+            || $this->crossBorderReportBuilder === null
+            || $this->csvExporter === null
+            || $this->csvValidator === null
+            || $this->templateRegistry === null
+            || $this->changeDetector === null
+            || $this->complianceCalendar === null
+            || $this->legacyQrScanner === null
+            || $this->updater === null
+        ) {
+            throw new \RuntimeException(self::getCoreMissingMessage());
+        }
     }
 
     /**
@@ -226,6 +732,8 @@ class ComplianceService
      */
     public function scanLegacyQrRemnants(?string $storeKey = null): array
     {
+        $this->assertCoreAvailable();
+
         $findings = [];
         $connection = $this->resourceConnection->getConnection();
         $scopeFilter = null;
@@ -317,6 +825,8 @@ class ComplianceService
      */
     public function getRemindersForStore(StoreContext $store, ?DateTimeImmutable $now = null): array
     {
+        $this->assertCoreAvailable();
+
         $reference = ($now ?? new DateTimeImmutable('now', new DateTimeZone('UTC')))->setTimezone(new DateTimeZone('UTC'));
         $scope = $this->storeContextResolver->resolveScope($store->storeKey);
         $leadDays = max(1, (int) ($this->scopeConfig->getValue(
@@ -358,6 +868,8 @@ class ComplianceService
      */
     public function checkForUpdates(): array
     {
+        $this->assertCoreAvailable();
+
         $installedMeta = $this->getInstalledPackageMeta();
         $installedVersion = (string) ($installedMeta['version'] ?? '0.1.0');
         $installedCoreVersion = $this->resolveInstalledCoreVersion();

@@ -24,6 +24,17 @@ okunur. Sipariş oluştururken _ebsis_profile metasına profil kısa adını yaz
 veya ebsis_order_profile($profil, $order) filtresini kullanın. Etiketsiz siparişler
 default profiline aittir. Tarihler mağaza saat dilimindeki oluşturma tarihidir.
 
+## Hızlı kurulum
+
+Yurt dışı satış ve diğer satıcılarla ilgili soruları yanıtlayın. Kayıtlı işletme
+bilgilerini kontrol edin. Veritabanı ülkesini barındırma sağlayıcınızdan doğrulayın.
+Uyum kartları kaydedilen bilgileri ve açık süreleri gösterir. Resmî bildirim
+durumunu e-Devlet üzerinden kontrol edin.
+
+Boş e-Devlet şablonunu UTF-8 CSV olarak seçin. Dosyada tek başlık satırı
+olmalıdır. Başlıkları ekrandaki sırayla karşılaştırın. Sıra farklıysa yüklemeyin.
+Eşleştirme seçili profil ve rapor türü için geçerlidir.
+
 ## Raporlar
 
 - hs kaydı ve değişiklik bildirimleri e-Devlet üzerinden elle yapılır.
@@ -42,7 +53,8 @@ default profiline aittir. Tarihler mağaza saat dilimindeki oluşturma tarihidir
 - UTF-8, virgülle ayrılmış CSV kullanın. Ondalık ayıracı noktadır. Ön kontrol
   başlık, dönem, sütun sayısı ve tutar biçimini inceler. Çekirdek şablonları
   taslaktır. Yüklemeden önce e-Devlet örneğiyle karşılaştırın.
-- Eski karekod taraması ana sayfanın ilk 2 MiB HTML çıktısını inceler.
+- Eski karekod taraması ana sayfanın ilk 2 MiB HTML çıktısını, etkin temanın
+  header.php ve footer.php dosyalarını ve metin/özel HTML bileşenlerini inceler.
   Bulunan eski bağlantıları tema, bileşen veya altbilgiden elle kaldırın.
 
 ## Güncelleme

@@ -15,6 +15,7 @@ require_once __DIR__ . '/autoload.php';
 
 use Ebsis\PrestaShop\Service\ComplianceManager;
 use Ebsis\PrestaShop\Support\CoreLoader;
+use Ebsis\PrestaShop\Support\ShopIdentity;
 use Ebsis\PrestaShop\Support\ShopKey;
 
 class Ebsiscompliance extends Module
@@ -87,7 +88,7 @@ class Ebsiscompliance extends Module
         $output = '';
 
         if (!CoreLoader::isAvailable()) {
-            return $this->displayError($this->l('EBSİS core is missing. Install ebsis/core via Composer or place ebsis-core next to the shop.'));
+            return $this->displayError(CoreLoader::missingPackageMessage());
         }
 
         if (Tools::isSubmit('submitEbsisCompliance')) {
@@ -192,6 +193,7 @@ class Ebsiscompliance extends Module
             'EBSIS_MERSIS' => (string) Tools::getValue('EBSIS_MERSIS', ''),
             'EBSIS_UPDATE_FEED_URL' => (string) Tools::getValue('EBSIS_UPDATE_FEED_URL', ''),
             'EBSIS_INFRASTRUCTURE_PROVIDER' => (string) Tools::getValue('EBSIS_INFRASTRUCTURE_PROVIDER', ''),
+            'EBSIS_DATABASE_COUNTRY' => strtoupper(substr(trim((string) Tools::getValue('EBSIS_DATABASE_COUNTRY', '')), 0, 2)),
         ];
 
         $shopIds = ShopKey::shopIdsInContext();
@@ -232,8 +234,11 @@ class Ebsiscompliance extends Module
                 'EBSIS_MERSIS' => Configuration::get('EBSIS_MERSIS') ?: '',
                 'EBSIS_UPDATE_FEED_URL' => Configuration::get('EBSIS_UPDATE_FEED_URL') ?: '',
                 'EBSIS_INFRASTRUCTURE_PROVIDER' => Configuration::get('EBSIS_INFRASTRUCTURE_PROVIDER') ?: '',
+                'EBSIS_DATABASE_COUNTRY' => Configuration::get('EBSIS_DATABASE_COUNTRY') ?: ShopIdentity::countryIso((int) $this->context->shop->id),
             ],
         ];
+
+        $identity = ShopIdentity::forShop((int) $this->context->shop->id);
 
         $fieldsForm = [
             'form' => [
@@ -261,6 +266,22 @@ class Ebsiscompliance extends Module
                     ['type' => 'text', 'label' => $this->l('VKN / TCKN'), 'name' => 'EBSIS_VKN_TCKN'],
                     ['type' => 'text', 'label' => $this->l('MERSIS'), 'name' => 'EBSIS_MERSIS'],
                     ['type' => 'text', 'label' => $this->l('Infrastructure provider'), 'name' => 'EBSIS_INFRASTRUCTURE_PROVIDER'],
+                    [
+                        'type' => 'text',
+                        'label' => $this->l('Database country'),
+                        'name' => 'EBSIS_DATABASE_COUNTRY',
+                        'desc' => $this->l('ISO 2-letter country from the shop default country. Prefills the ETBİS snapshot.'),
+                    ],
+                    [
+                        'type' => 'html',
+                        'name' => 'EBSIS_SHOP_PREFILL',
+                        'html_content' => '<p class="help-block">'
+                            . $this->l('Shop name') . ': ' . htmlspecialchars($identity['shop_name'], ENT_QUOTES, 'UTF-8') . '<br>'
+                            . $this->l('Domain') . ': ' . htmlspecialchars($identity['domain'], ENT_QUOTES, 'UTF-8') . '<br>'
+                            . $this->l('Shop email') . ': ' . htmlspecialchars($identity['shop_email'], ENT_QUOTES, 'UTF-8') . '<br>'
+                            . $this->l('Shop details') . ': ' . htmlspecialchars($identity['shop_details'], ENT_QUOTES, 'UTF-8')
+                            . '</p>',
+                    ],
                     ['type' => 'text', 'label' => $this->l('Update feed URL'), 'name' => 'EBSIS_UPDATE_FEED_URL'],
                 ],
                 'submit' => [
@@ -318,6 +339,7 @@ class Ebsiscompliance extends Module
             'EBSIS_MERSIS' => '',
             'EBSIS_UPDATE_FEED_URL' => 'https://releases.ebsis.org/prestashop/manifest.json',
             'EBSIS_INFRASTRUCTURE_PROVIDER' => '',
+            'EBSIS_DATABASE_COUNTRY' => '',
             'EBSIS_SCHEMA_VERSION' => '0.1.0',
         ];
 
@@ -326,6 +348,7 @@ class Ebsiscompliance extends Module
             foreach ($defaults as $key => $value) {
                 Configuration::updateValue($key, $value);
             }
+            ShopIdentity::prefillDatabaseCountry((int) $this->context->shop->id);
 
             return true;
         }
@@ -336,6 +359,7 @@ class Ebsiscompliance extends Module
             foreach ($defaults as $key => $value) {
                 Configuration::updateValue($key, $value, false, $groupId, $shopId);
             }
+            ShopIdentity::prefillDatabaseCountry($shopId);
         }
 
         return true;
@@ -350,6 +374,7 @@ class Ebsiscompliance extends Module
             'EBSIS_MERSIS',
             'EBSIS_UPDATE_FEED_URL',
             'EBSIS_INFRASTRUCTURE_PROVIDER',
+            'EBSIS_DATABASE_COUNTRY',
             'EBSIS_SCHEMA_VERSION',
         ];
         foreach ($keys as $key) {

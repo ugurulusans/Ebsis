@@ -23,8 +23,14 @@ spl_autoload_register(static function ($class) {
 });
 foreach ([__DIR__.'/vendor/autoload.php', __DIR__.'/vendor/ebsis/core/src/autoload.php', __DIR__.'/ebsis-core/src/autoload.php',
           dirname(__DIR__,3).'/ebsis-core/src/autoload.php'] as $loader) {
-    if (interface_exists(\Ebsis\Core\Contracts\StoreRepositoryInterface::class)) break;
-    if (is_file($loader)) require_once $loader;
+    if (is_readable($loader)) {
+        try {
+            if (interface_exists(\Ebsis\Core\Contracts\StoreRepositoryInterface::class)) break;
+            require_once $loader;
+        } catch (\Throwable $error) {
+            do_action('ebsis_error',$error);
+        }
+    }
 }
 add_action('before_woocommerce_init', static function () {
     $util = \Automattic\WooCommerce\Utilities\FeaturesUtil::class;
@@ -33,9 +39,21 @@ add_action('before_woocommerce_init', static function () {
 register_activation_hook(FILE, [Migrations\Migrator::class,'run']);
 register_deactivation_hook(FILE, static function () { delete_site_transient('ebsis_manifest'); });
 add_action('plugins_loaded', static function () {
-    if (!interface_exists(\Ebsis\Core\Contracts\StoreRepositoryInterface::class)) {
+    try {
+        $ready = interface_exists(\Ebsis\Core\Contracts\StoreRepositoryInterface::class)
+            && interface_exists(\Ebsis\Core\Contracts\ConfigStorageInterface::class)
+            && interface_exists(\Ebsis\Core\Contracts\UpdateFeedClientInterface::class)
+            && interface_exists(\Ebsis\Core\Contracts\OrderProviderInterface::class)
+            && interface_exists(\Ebsis\Core\Contracts\ExchangeRateProviderInterface::class)
+            && interface_exists(\Ebsis\Core\Contracts\VendorProviderInterface::class)
+            && class_exists(\Ebsis\Core\Services\TemplateRegistry::class);
+    } catch (\Throwable $error) {
+        do_action('ebsis_error',$error);
+        $ready = false;
+    }
+    if (!$ready) {
         add_action('admin_notices', static function () {
-            echo '<div class="notice notice-error"><p>EBSİS Core eksik.</p></div>';
+            echo '<div class="notice notice-error"><p>'.esc_html__('Eklenti paketi eksik yüklenmiş. Lütfen tam kurulum ZIP dosyasını (ebsis-woocommerce.zip) tekrar yükleyin.','ebsis-compliance').'</p></div>';
         });
         return;
     }

@@ -1,0 +1,94 @@
+name: Release Single-ZIP Packages
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Yayinlanacak SemVer surumu (or. 0.1.0)'
+        required: true
+        default: '0.1.0'
+
+permissions:
+  contents: write
+
+jobs:
+  validate-and-release:
+    name: Validate (PHP 8.2 + Static) & Build Release ZIPs
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.2
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: json, mbstring
+          coverage: none
+
+      - name: Setup Python 3
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run PHP lint & core unit tests (validate-all.php)
+        run: php scripts/validate-all.php
+
+      - name: Run ebsis-core test suite directly
+        run: php ebsis-core/tests/run.php
+
+      - name: Run static schema, XML, PSR-4 & contract checks
+        run: python3 scripts/validate_static.py
+
+      - name: Determine release version & tag
+        id: meta
+        run: |
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            VERSION="${{ inputs.version }}"
+            TAG="v${VERSION#v}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+            VERSION="${TAG#v}"
+          fi
+          echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
+          echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
+          echo "Release tag=${TAG}, version=${VERSION}"
+
+      - name: Build single-ZIP platform packages & dist/manifest.json
+        run: |
+          bash scripts/build-packages.sh \
+            --version "${{ steps.meta.outputs.version }}" \
+            --base-url "https://github.com/${{ github.repository }}/releases/download/${{ steps.meta.outputs.tag }}" \
+            --changelog-url "https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md"
+
+      - name: Verify generated dist/manifest.json & ZIP inventory
+        run: |
+          ls -lh dist/
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path("dist/manifest.json").read_text(encoding="utf-8"))
+          assert manifest["version"] == "${{ steps.meta.outputs.version }}"
+          assert manifest["download_url"].startswith("https://")
+          assert len(manifest["packages"]) == 5
+          for pkg in manifest["packages"]:
+              assert pkg["download_url"].startswith("https://")
+              assert len(pkg["sha256"]) == 64
+          print("dist/manifest.json verified successfully.")
+          PY
+
+      - name: Publish GitHub Release assets (ugurulusans/Ebsis)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: "EBSIS ${{ steps.meta.outputs.tag }}"
+          generate_release_notes: true
+          files: |
+            dist/*.zip
+            dist/*.sha256
+            dist/manifest.json

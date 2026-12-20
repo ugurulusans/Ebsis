@@ -1,4 +1,5 @@
 # vendor & build artifacts
+dist/
 /dist/
 /build/
 /ebsis-core/vendor/

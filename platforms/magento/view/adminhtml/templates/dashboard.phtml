@@ -2,6 +2,24 @@
 /** @var \Ebsis\Compliance\Block\Adminhtml\Compliance\Dashboard $block */
 /** @var \Magento\Framework\Escaper $escaper */
 
+if (!$block->isCoreAvailable()): ?>
+    <div class="ebsis-compliance-dashboard">
+        <div class="messages">
+            <div class="message message-error error">
+                <div>
+                    <strong><?= $escaper->escapeHtml(__('ETBIS Compliance')) ?>:</strong>
+                    <?= $escaper->escapeHtml($block->getCoreMissingMessage()) ?>
+                </div>
+            </div>
+        </div>
+    </div>
+    <?php return;
+endif;
+
+$checklist = $block->getComplianceChecklist();
+$vendorStatus = $block->getVendorProviderStatus();
+$hasAhsStore = $block->hasAhsStore();
+$templates = $block->getTemplateOverview();
 $stores = $block->getStoreHierarchy();
 $pendingChanges = $block->getPendingChangeEvents();
 $reminders = $block->getUpcomingReminders();
@@ -21,6 +39,24 @@ $lastUpdate = $block->getLastUpdateCheck();
                 <?= $escaper->escapeHtml(__('ETBIS QR code program ended in August/September 2025. Remove any remaining badges or scripts from CMS blocks, pages, and theme headers/footers.')) ?>
             </div>
         </div>
+        <?php if ($hasAhsStore || in_array((string) ($vendorStatus['status'] ?? ''), ['error', 'warning'], true)): ?>
+            <?php $vLevel = (string) ($vendorStatus['status'] ?? 'warning'); ?>
+            <?php if ($hasAhsStore || $vLevel === 'error'): ?>
+                <div class="message <?= $vLevel === 'error' ? 'message-error error' : ($vLevel === 'ok' ? 'message-success success' : 'message-warning warning') ?>">
+                    <div>
+                        <strong><?= $escaper->escapeHtml(__('AHS Marketplace Vendor Provider Status')) ?>:</strong>
+                        <?= $escaper->escapeHtml((string) ($vendorStatus['message'] ?? '')) ?>
+                        <?php if (!empty($vendorStatus['errors']) && is_array($vendorStatus['errors'])): ?>
+                            <ul style="margin:6px 0 0 18px;">
+                                <?php foreach ($vendorStatus['errors'] as $vErr): ?>
+                                    <li><?= $escaper->escapeHtml((string) $vErr) ?></li>
+                                <?php endforeach; ?>
+                            </ul>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            <?php endif; ?>
+        <?php endif; ?>
     </div>
 
     <div class="page-main-actions">
@@ -37,6 +73,139 @@ $lastUpdate = $block->getLastUpdateCheck();
 
     <section class="admin__page-section">
         <div class="admin__page-section-title">
+            <span class="title"><?= $escaper->escapeHtml(__('Quick Start & Compliance Checklist')) ?></span>
+        </div>
+        <div class="admin__fieldset" style="margin-bottom:16px;padding:12px 16px;background:#f8f8f8;border:1px solid #e3e3e3;">
+            <p style="margin-top:0;"><strong><?= $escaper->escapeHtml(__('3-Step ETBIS Setup Guide')) ?></strong></p>
+            <ol style="margin:0 0 0 20px;line-height:1.7;">
+                <li><strong><?= $escaper->escapeHtml(__('Step 1 — Company & Database Information:')) ?></strong> <?= $escaper->escapeHtml(__('Open ETBIS Settings and fill in VKN/TCKN, MERSIS, KEP, database hosting country (e.g. TR/DE), infrastructure provider, and mobile apps per Website or Store View.')) ?></li>
+                <li><strong><?= $escaper->escapeHtml(__('Step 2 — Remove Deprecated QR Remnants:')) ?></strong> <?= $escaper->escapeHtml(__('Run the Legacy QR Remnant Scanner below to locate and clean any pre-2025 ETBIS QR badges or scripts left in CMS blocks, pages, or theme headers/footers.')) ?></li>
+                <li><strong><?= $escaper->escapeHtml(__('Step 3 — Match Template & Export CSV:')) ?></strong> <?= $escaper->escapeHtml(__('Optionally upload the blank sample CSV downloaded from e-Devlet below, then export and validate your period CSV (dot decimal separator, header-only row on empty periods) before uploading to ETBIS.')) ?></li>
+            </ol>
+        </div>
+        <div class="admin__table-wrapper">
+            <table class="data-table admin__table-primary">
+                <thead>
+                    <tr>
+                        <th style="width:70px;"><?= $escaper->escapeHtml(__('Check')) ?></th>
+                        <th><?= $escaper->escapeHtml(__('Compliance Area')) ?></th>
+                        <th><?= $escaper->escapeHtml(__('Status & Action Needed')) ?></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($checklist as $item): ?>
+                        <tr>
+                            <td style="font-size:18px;text-align:center;"><?= $escaper->escapeHtml((string) $item['icon']) ?></td>
+                            <td><strong><?= $escaper->escapeHtml((string) $item['title']) ?></strong></td>
+                            <td>
+                                <?= $escaper->escapeHtml((string) $item['detail']) ?>
+                                <?php if (!empty($item['action_label'])): ?>
+                                    <a href="<?= $escaper->escapeUrl($block->getConfigUrl()) ?>" style="margin-left:8px;font-weight:600;">
+                                        <?= $escaper->escapeHtml((string) $item['action_label']) ?> &rarr;
+                                    </a>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="admin__page-section">
+        <div class="admin__page-section-title">
+            <span class="title"><?= $escaper->escapeHtml(__('Upload Blank e-Devlet CSV Template')) ?></span>
+        </div>
+        <p><?= $escaper->escapeHtml(__('If the Ministry of Trade updates ETBIS CSV column names or order, download the blank sample CSV from the e-Devlet ETBIS portal and upload it here. The module automatically detects the delimiter and maps columns for the selected store scope.')) ?></p>
+        <?php if ($templates !== []): ?>
+            <div class="admin__table-wrapper" style="margin-bottom:16px;">
+                <table class="data-table admin__table-primary">
+                    <thead>
+                        <tr>
+                            <th><?= $escaper->escapeHtml(__('Report Type')) ?></th>
+                            <th><?= $escaper->escapeHtml(__('Template ID')) ?></th>
+                            <th><?= $escaper->escapeHtml(__('Active Source')) ?></th>
+                            <th><?= $escaper->escapeHtml(__('Delimiter')) ?></th>
+                            <th><?= $escaper->escapeHtml(__('Headers')) ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($templates as $tpl): ?>
+                            <tr>
+                                <td><code><?= $escaper->escapeHtml((string) $tpl['report_type']) ?></code></td>
+                                <td><code><?= $escaper->escapeHtml((string) $tpl['template_id']) ?></code></td>
+                                <td>
+                                    <?= !empty($tpl['is_custom'])
+                                        ? $escaper->escapeHtml(__('Custom e-Devlet Override (%1)', (string) $tpl['schema_version']))
+                                        : $escaper->escapeHtml(__('Built-in Default (%1)', (string) $tpl['schema_version'])) ?>
+                                </td>
+                                <td><code><?= $escaper->escapeHtml((string) $tpl['delimiter']) ?></code></td>
+                                <td><code><?= $escaper->escapeHtml(implode(', ', (array) ($tpl['headers'] ?? []))) ?></code></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+
+        <form id="ebsis_upload_template_form"
+              action="<?= $escaper->escapeUrl($block->getUploadTemplateUrl()) ?>"
+              method="post"
+              enctype="multipart/form-data"
+              class="admin__fieldset">
+            <?= $block->getBlockHtml('formkey') ?>
+            <div class="admin__field">
+                <label class="admin__field-label" for="ebsis_tpl_store"><span><?= $escaper->escapeHtml(__('Target Store Scope')) ?></span></label>
+                <div class="admin__field-control">
+                    <select id="ebsis_tpl_store" name="store_key" class="admin__control-select">
+                        <option value=""><?= $escaper->escapeHtml(__('All Stores (Global Default)')) ?></option>
+                        <?php foreach ($stores as $store): ?>
+                            <option value="<?= $escaper->escapeHtmlAttr((string) $store['store_key']) ?>">
+                                <?= $escaper->escapeHtml((string) $store['store_key'] . ' — ' . (string) $store['store_name']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            </div>
+            <div class="admin__field">
+                <label class="admin__field-label" for="ebsis_tpl_type"><span><?= $escaper->escapeHtml(__('Template Type')) ?></span></label>
+                <div class="admin__field-control">
+                    <select id="ebsis_tpl_type" name="report_type" class="admin__control-select">
+                        <option value="hs_export"><?= $escaper->escapeHtml(__('HS Export - Annual Cross-Border (YYYY, March 31)')) ?></option>
+                        <option value="ahs"><?= $escaper->escapeHtml(__('AHS - Monthly Vendors CSV (YYYY-MM)')) ?></option>
+                        <option value="infrastructure"><?= $escaper->escapeHtml(__('Infrastructure - Monthly Sites CSV (YYYY-MM)')) ?></option>
+                    </select>
+                </div>
+            </div>
+            <div class="admin__field">
+                <label class="admin__field-label" for="ebsis_tpl_file"><span><?= $escaper->escapeHtml(__('Blank e-Devlet CSV File (.csv)')) ?></span></label>
+                <div class="admin__field-control">
+                    <input id="ebsis_tpl_file" type="file" name="template_file" accept=".csv,text/csv"/>
+                </div>
+            </div>
+            <div class="admin__field">
+                <label class="admin__field-label" for="ebsis_tpl_csv"><span><?= $escaper->escapeHtml(__('Or Paste CSV Header Line')) ?></span></label>
+                <div class="admin__field-control">
+                    <textarea id="ebsis_tpl_csv" name="csv_content" rows="2" class="admin__control-textarea"
+                              placeholder="YIL,ULKE_KODU,ODEME_YONTEMI,ISLEM_ADEDI,TOPLAM_TUTAR_TRY"></textarea>
+                </div>
+            </div>
+            <div class="admin__field">
+                <div class="admin__field-control">
+                    <button type="submit" id="ebsis_tpl_submit_btn" class="action-primary">
+                        <span><?= $escaper->escapeHtml(__('Upload & Map e-Devlet Template')) ?></span>
+                    </button>
+                    <button type="button" id="ebsis_tpl_reset_btn" class="action-secondary" style="margin-left:8px;">
+                        <span><?= $escaper->escapeHtml(__('Reset to Built-in Template')) ?></span>
+                    </button>
+                    <div id="ebsis_tpl_result" style="margin-top:12px;display:none;"></div>
+                </div>
+            </div>
+        </form>
+    </section>
+
+    <section class="admin__page-section">
+        <div class="admin__page-section-title">
             <span class="title"><?= $escaper->escapeHtml(__('Multi-Store Scope Summary')) ?> (<?= $escaper->escapeHtml($block->getScopeMode()) ?>)</span>
         </div>
         <div class="admin__table-wrapper">
@@ -49,6 +218,8 @@ $lastUpdate = $block->getLastUpdateCheck();
                         <th><?= $escaper->escapeHtml(__('Store View')) ?></th>
                         <th><?= $escaper->escapeHtml(__('ETBIS Role')) ?></th>
                         <th><?= $escaper->escapeHtml(__('Domain')) ?></th>
+                        <th><?= $escaper->escapeHtml(__('DB Country')) ?></th>
+                        <th><?= $escaper->escapeHtml(__('Infrastructure')) ?></th>
                         <th><?= $escaper->escapeHtml(__('Currency')) ?></th>
                         <th><?= $escaper->escapeHtml(__('Status')) ?></th>
                     </tr>
@@ -62,6 +233,8 @@ $lastUpdate = $block->getLastUpdateCheck();
                             <td><?= $escaper->escapeHtml((string) $store['store_name']) ?></td>
                             <td><strong><?= $escaper->escapeHtml(strtoupper((string) $store['role'])) ?></strong></td>
                             <td><?= $escaper->escapeHtml((string) $store['domain']) ?></td>
+                            <td><?= !empty($store['database_country']) ? $escaper->escapeHtml((string) $store['database_country']) : '⚠️ —' ?></td>
+                            <td><?= $escaper->escapeHtml((string) ($store['infrastructure_provider'] ?? 'Magento 2 / Adobe Commerce')) ?></td>
                             <td><?= $escaper->escapeHtml((string) $store['currency']) ?></td>
                             <td><?= !empty($store['enabled']) ? $escaper->escapeHtml(__('Enabled')) : $escaper->escapeHtml(__('Disabled')) ?></td>
                         </tr>
@@ -283,6 +456,75 @@ $lastUpdate = $block->getLastUpdateCheck();
 <script>
 require(['jquery'], function ($) {
     'use strict';
+
+    function renderTemplateResult($container, resp, isError) {
+        $container.empty().show();
+        var $msg = $('<div/>')
+            .addClass('message ' + (isError ? 'message-error error' : 'message-success success'))
+            .append($('<div/>').text(resp.summary_tr || resp.message || ''));
+        $container.append($msg);
+
+        if (!isError && Array.isArray(resp.columns) && resp.columns.length > 0) {
+            var $table = $('<table class="data-table admin__table-primary" style="margin-top:10px;"/>');
+            $table.append('<thead><tr><th>#</th><th>CSV Başlığı</th><th>Eşleşen Alan</th><th>Tip</th></tr></thead>');
+            var $tbody = $('<tbody/>');
+            resp.columns.forEach(function (col) {
+                $tbody.append(
+                    $('<tr/>')
+                        .append($('<td/>').text(col.index))
+                        .append($('<td/>').append($('<code/>').text(col.header)))
+                        .append($('<td/>').text(col.label_tr + ' (' + col.mapped_key + ')'))
+                        .append($('<td/>').text(col.type))
+                );
+            });
+            $table.append($tbody);
+            $container.append($table);
+        }
+    }
+
+    $('#ebsis_upload_template_form').on('submit', function (e) {
+        e.preventDefault();
+        var $out = $('#ebsis_tpl_result');
+        $out.show().text('Şablon analiz ediliyor...');
+        var formData = new FormData(this);
+        formData.set('form_key', window.FORM_KEY);
+        formData.set('action_mode', 'import');
+
+        $.ajax({
+            url: '<?= $escaper->escapeJs($block->getUploadTemplateUrl()) ?>',
+            type: 'POST',
+            data: formData,
+            processData: false,
+            contentType: false,
+            dataType: 'json'
+        }).done(function (resp) {
+            renderTemplateResult($out, resp, !resp.success);
+        }).fail(function (xhr) {
+            var payload = xhr.responseJSON || { message: 'Şablon yükleme isteği başarısız oldu (HTTP ' + xhr.status + ').' };
+            renderTemplateResult($out, payload, true);
+        });
+    });
+
+    $('#ebsis_tpl_reset_btn').on('click', function () {
+        var $out = $('#ebsis_tpl_result');
+        $out.show().text('Varsayılan şablon geri yükleniyor...');
+        $.ajax({
+            url: '<?= $escaper->escapeJs($block->getUploadTemplateUrl()) ?>',
+            type: 'POST',
+            dataType: 'json',
+            data: {
+                form_key: window.FORM_KEY,
+                action_mode: 'reset',
+                store_key: $('#ebsis_tpl_store').val(),
+                report_type: $('#ebsis_tpl_type').val()
+            }
+        }).done(function (resp) {
+            renderTemplateResult($out, resp, !resp.success);
+        }).fail(function (xhr) {
+            var payload = xhr.responseJSON || { message: 'Sıfırlama başarısız oldu (HTTP ' + xhr.status + ').' };
+            renderTemplateResult($out, payload, true);
+        });
+    });
 
     $('#ebsis_validate_btn').on('click', function () {
         var $out = $('#ebsis_validate_result');

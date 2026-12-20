@@ -3,6 +3,10 @@ declare(strict_types=1);
 
 namespace Ebsis\PrestaShop\Adapter;
 
+if (!interface_exists(\Ebsis\Core\Contracts\ExchangeRateProviderInterface::class, false)) {
+    return;
+}
+
 use Currency;
 use DateTimeImmutable;
 use Ebsis\Core\Contracts\ExchangeRateProviderInterface;

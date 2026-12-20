@@ -286,6 +286,23 @@ def check_core_json_files() -> None:
         else:
             ok("tr_provinces.json 81 il plaka kodu (01-81) eksiksiz")
 
+    # 249 ISO 3166-1 ulke kodu kontrolu
+    countries_path = ROOT / "ebsis-core" / "schemas" / "codes" / "countries.json"
+    if countries_path.is_file():
+        countries = json.loads(countries_path.read_text(encoding="utf-8"))
+        c_items = countries.get("items", [])
+        c_codes = [it.get("code") for it in c_items if isinstance(it, dict)]
+        missing_names = [
+            it.get("code") for it in c_items
+            if not isinstance(it, dict) or not it.get("name_tr") or not it.get("name_en")
+        ]
+        if len(c_items) != 249 or len(set(c_codes)) != 249:
+            core_err(f"countries.json 249 benzersiz ISO ulke kodu icermeli (bulunan: {len(c_items)})")
+        elif missing_names:
+            core_err(f"countries.json name_tr/name_en eksik kayitlar: {missing_names[:5]}")
+        else:
+            ok("countries.json 249 ISO 3166-1 alpha-2 ulke kodu (TR + EN) eksiksiz")
+
     # manifest.schema.json HTTPS pattern kontrolu
     schema_path = ROOT / "updates" / "manifest.schema.json"
     if schema_path.is_file():

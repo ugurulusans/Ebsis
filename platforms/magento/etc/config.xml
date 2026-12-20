@@ -14,6 +14,9 @@
                 <mersis_number></mersis_number>
                 <tax_number></tax_number>
                 <trade_registry_number></trade_registry_number>
+                <database_country></database_country>
+                <infrastructure_provider>Magento 2 / Adobe Commerce</infrastructure_provider>
+                <mobile_apps></mobile_apps>
                 <declared_domains></declared_domains>
                 <payment_providers_override></payment_providers_override>
                 <shipping_providers_override></shipping_providers_override>

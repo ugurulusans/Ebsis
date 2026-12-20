@@ -3,17 +3,45 @@ msgstr ""
 "Project-Id-Version: ebsis-compliance 0.1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 
-msgid "Mağaza seç"
+msgid "1. Yurt dışı satış var mı?"
 msgstr ""
 
-msgid "Kaydet"
+msgid "2. Başka satıcı satış yapıyor mu?"
 msgstr ""
 
-msgid "CSV indir"
+msgid "3 Adımda Hızlı Kurulum"
+msgstr ""
+
+msgid "3. İşletme bilgilerini doğrulayın"
 msgstr ""
 
 msgid "CSV doğrula"
 msgstr ""
 
+msgid "CSV indir"
+msgstr ""
+
+msgid "Eklenti paketi eksik yüklenmiş. Lütfen tam kurulum ZIP dosyasını (ebsis-woocommerce.zip) tekrar yükleyin."
+msgstr ""
+
+msgid "Eski karekodları tara"
+msgstr ""
+
 msgid "Güncelleme kontrolü"
 msgstr ""
+
+msgid "Kaydet"
+msgstr ""
+
+msgid "Mağaza seç"
+msgstr ""
+
+msgid "Uyum Durumu"
+msgstr ""
+
+msgid "e-Devlet’ten indirdiğiniz boş CSV şablonunu yükleyin"
+msgstr ""
+
+msgid "Şablonu yükle ve eşleştir"
+msgstr ""
+

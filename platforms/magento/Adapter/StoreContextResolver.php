@@ -246,6 +246,12 @@ class StoreContextResolver implements StoreRepositoryInterface
                     ),
                     'currency' => strtoupper((string) ($this->scopeConfig->getValue('currency/options/default', ScopeInterface::SCOPE_WEBSITE, $websiteId) ?: 'TRY')),
                     'origin_country' => $this->getOriginCountry(ScopeInterface::SCOPE_WEBSITE, $websiteId),
+                    'database_country' => $this->getDatabaseCountry(ScopeInterface::SCOPE_WEBSITE, $websiteId),
+                    'infrastructure_provider' => $this->getInfrastructureProvider(ScopeInterface::SCOPE_WEBSITE, $websiteId),
+                    'mobile_apps' => $this->collectMobileApps(ScopeInterface::SCOPE_WEBSITE, $websiteId),
+                    'vkn_tckn' => trim((string) ($this->scopeConfig->getValue('ebsis_compliance/registration/tax_number', ScopeInterface::SCOPE_WEBSITE, $websiteId) ?? '')),
+                    'mersis' => trim((string) ($this->scopeConfig->getValue('ebsis_compliance/registration/mersis_number', ScopeInterface::SCOPE_WEBSITE, $websiteId) ?? '')),
+                    'kep' => trim((string) ($this->scopeConfig->getValue('ebsis_compliance/registration/kep_address', ScopeInterface::SCOPE_WEBSITE, $websiteId) ?? '')),
                 ];
                 continue;
             }
@@ -278,6 +284,12 @@ class StoreContextResolver implements StoreRepositoryInterface
                     'domain' => $this->resolveStoreDomain($store),
                     'currency' => $this->resolveStoreCurrency($store),
                     'origin_country' => $this->getOriginCountry(ScopeInterface::SCOPE_STORE, $storeId),
+                    'database_country' => $this->getDatabaseCountry(ScopeInterface::SCOPE_STORE, $storeId),
+                    'infrastructure_provider' => $this->getInfrastructureProvider(ScopeInterface::SCOPE_STORE, $storeId),
+                    'mobile_apps' => $this->collectMobileApps(ScopeInterface::SCOPE_STORE, $storeId),
+                    'vkn_tckn' => trim((string) ($this->scopeConfig->getValue('ebsis_compliance/registration/tax_number', ScopeInterface::SCOPE_STORE, $storeId) ?? '')),
+                    'mersis' => trim((string) ($this->scopeConfig->getValue('ebsis_compliance/registration/mersis_number', ScopeInterface::SCOPE_STORE, $storeId) ?? '')),
+                    'kep' => trim((string) ($this->scopeConfig->getValue('ebsis_compliance/registration/kep_address', ScopeInterface::SCOPE_STORE, $storeId) ?? '')),
                 ];
             }
         }
@@ -381,8 +393,8 @@ class StoreContextResolver implements StoreRepositoryInterface
             baseCurrency: $this->resolveStoreCurrency($store),
             paymentMappings: $this->collectPaymentMappings($storeId, $scopeType, $storeId),
             carrierMappings: $this->collectCarrierMappings($scopeType, $storeId),
-            infrastructureProvider: 'Magento 2 / Adobe Commerce',
-            mobileApps: [],
+            infrastructureProvider: $this->getInfrastructureProvider($scopeType, $storeId),
+            mobileApps: $this->collectMobileApps($scopeType, $storeId),
             active: $this->isStoreActiveAndEnabled($store),
             parentScopeKey: $websiteCode !== '' ? self::PREFIX_WEBSITE . $websiteCode : null,
             metadata: [
@@ -399,6 +411,7 @@ class StoreContextResolver implements StoreRepositoryInterface
                 'store_name' => (string) $store->getName(),
                 'store_ids' => [$storeId],
                 'origin_country' => $this->getOriginCountry($scopeType, $storeId),
+                'database_country' => $this->getDatabaseCountry($scopeType, $storeId),
                 'trade_registry_number' => trim((string) ($this->scopeConfig->getValue('ebsis_compliance/registration/trade_registry_number', $scopeType, $storeId) ?? '')),
                 'base_url' => $this->resolveStoreBaseUrl($store),
             ]
@@ -429,8 +442,8 @@ class StoreContextResolver implements StoreRepositoryInterface
             baseCurrency: $currency,
             paymentMappings: $this->collectPaymentMappings($storeIds[0] ?? 0, $scopeType, $websiteId),
             carrierMappings: $this->collectCarrierMappings($scopeType, $websiteId),
-            infrastructureProvider: 'Magento 2 / Adobe Commerce',
-            mobileApps: [],
+            infrastructureProvider: $this->getInfrastructureProvider($scopeType, $websiteId),
+            mobileApps: $this->collectMobileApps($scopeType, $websiteId),
             active: $this->isEnabledForScope($scopeType, $websiteId),
             parentScopeKey: self::KEY_DEFAULT,
             metadata: [
@@ -443,6 +456,7 @@ class StoreContextResolver implements StoreRepositoryInterface
                 'store_id' => $storeIds[0] ?? 0,
                 'store_ids' => $storeIds,
                 'origin_country' => $this->getOriginCountry($scopeType, $websiteId),
+                'database_country' => $this->getDatabaseCountry($scopeType, $websiteId),
                 'trade_registry_number' => trim((string) ($this->scopeConfig->getValue('ebsis_compliance/registration/trade_registry_number', $scopeType, $websiteId) ?? '')),
                 'base_url' => $baseUrl,
             ]
@@ -575,6 +589,52 @@ class StoreContextResolver implements StoreRepositoryInterface
         ) ?: 'TR');
 
         return strtoupper(trim($country));
+    }
+
+    private function getDatabaseCountry(string $scopeType, int $scopeId): string
+    {
+        $country = (string) ($this->scopeConfig->getValue(
+            'ebsis_compliance/registration/database_country',
+            $scopeType,
+            $scopeId
+        ) ?? '');
+
+        return strtoupper(trim($country));
+    }
+
+    private function getInfrastructureProvider(string $scopeType, int $scopeId): string
+    {
+        $provider = trim((string) ($this->scopeConfig->getValue(
+            'ebsis_compliance/registration/infrastructure_provider',
+            $scopeType,
+            $scopeId
+        ) ?? ''));
+
+        return $provider !== '' ? $provider : 'Magento 2 / Adobe Commerce';
+    }
+
+    /**
+     * @return string[]
+     */
+    private function collectMobileApps(string $scopeType, int $scopeId): array
+    {
+        $raw = (string) ($this->scopeConfig->getValue(
+            'ebsis_compliance/registration/mobile_apps',
+            $scopeType,
+            $scopeId
+        ) ?? '');
+
+        $apps = [];
+        foreach (preg_split('/\r\n|\r|\n/', $raw) ?: [] as $line) {
+            $clean = trim($line);
+            if ($clean !== '') {
+                $apps[] = $clean;
+            }
+        }
+
+        $apps = array_values(array_unique($apps));
+        sort($apps);
+        return $apps;
     }
 
     private function resolveStoreBaseUrl(StoreInterface $store): string

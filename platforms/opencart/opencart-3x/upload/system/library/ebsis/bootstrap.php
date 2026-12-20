@@ -18,6 +18,7 @@ final class Bootstrap
 
     private static bool $initialized = false;
     private static ?string $coreLoadError = null;
+    private static ?string $coreLoadDiagnostics = null;
     private static ?string $coreSourcePath = null;
 
     public static function init(): bool
@@ -42,6 +43,11 @@ final class Bootstrap
     public static function getCoreLoadError(): ?string
     {
         return self::$coreLoadError;
+    }
+
+    public static function getCoreLoadDiagnostics(): ?string
+    {
+        return self::$coreLoadDiagnostics;
     }
 
     public static function getCoreSourcePath(): ?string
@@ -210,7 +216,8 @@ final class Bootstrap
             }
         }
 
-        self::$coreLoadError = 'ebsis/core kutuphanesi bulunamadi. Composer (ebsis/core) veya ebsis-core/src/autoload.php dosyasini kurun. Kontrol edilen yollar: ' . implode(', ', $checked);
+        self::$coreLoadError = 'Eklenti paketi eksik yüklenmiş. Lütfen tam kurulum ZIP dosyasını (ebsis-opencart-3x.ocmod.zip) tekrar yükleyin.';
+        self::$coreLoadDiagnostics = 'ebsis/core autoloader bulunamadı. Kontrol edilen yollar: ' . implode(', ', $checked);
     }
 
     private static function normalizeKey(string $key): string

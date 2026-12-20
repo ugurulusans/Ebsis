@@ -29,6 +29,7 @@ use Ebsis\Core\Services\CsvValidator;
 use Ebsis\Core\Services\LegacyQrScanner;
 use Ebsis\Core\Services\TemplateRegistry;
 use Ebsis\Core\Services\Updater;
+use Ebsis\Core\Support\CsvSanitizer;
 use Ebsis\Core\Support\PiiMasker;
 use Ebsis\Core\Support\SemVer;
 use Ebsis\Core\Updater\MigrationInterface;
@@ -108,6 +109,8 @@ $runTest('CrossBorderReportBuilder multistore isolation, VKN consolidation and r
             new OrderRecord('1', 'store_tr', new \DateTimeImmutable('2025-05-10'), 'TR', 'iyzico_cc', 'TRY', 1000.0),
             // DE kismi iadeli siparis: 200 EUR gross - 50 EUR refund = 150 EUR * 40 = 6000 TRY
             new OrderRecord('2', 'store_tr', new \DateTimeImmutable('2025-06-15'), 'DE', 'stripe', 'EUR', 200.0, 50.0, OrderRecord::STATUS_PARTIALLY_REFUNDED),
+            // Ayni store_tr + orderId '2' yinelenirse tekillestirilmeli (cift sayim olmamali)
+            new OrderRecord('2', 'store_tr', new \DateTimeImmutable('2025-06-15'), 'DE', 'stripe', 'EUR', 200.0, 50.0, OrderRecord::STATUS_PARTIALLY_REFUNDED),
             // DE iptal siparis -> haric tutulmali
             new OrderRecord('3', 'store_tr', new \DateTimeImmutable('2025-07-01'), 'DE', 'stripe', 'EUR', 300.0, 0.0, OrderRecord::STATUS_CANCELLED),
             // DE tam iade -> haric tutulmali
@@ -145,9 +148,25 @@ $runTest('CrossBorderReportBuilder multistore isolation, VKN consolidation and r
 
     $consolidated = $builder->buildConsolidatedByVkn([$storeTr, $storeEu, $storeOtherVkn], 2025);
     $assertSame(2, count($consolidated), 'Iki farkli VKN grubu olmali');
-    $assertSame(10000.0, $consolidated['1234567890'][0]->netAmountTry, 'Ayni VKN magazalari 6000+4000=10000 olarak birlesmeli');
+    $assertSame('1234567890', $consolidated['1234567890'][0]->scopeKey, 'Sayisal VKN string scopeKey olarak korunmali (strict_types TypeError olmamali)');
+    $assertSame(10000.0, $consolidated['1234567890'][0]->netAmountTry, 'Ayni VKN magazalari 6000+4000=10000 olarak birlesmeli (yinelenen siparis tekillestirilmis)');
     $assertSame(2, $consolidated['1234567890'][0]->orderCount, 'Konsolide siparis adedi 2 olmali');
     $assertSame(3500.0, $consolidated['9876543210'][0]->netAmountTry, 'Farkli VKN karismamali');
+
+    // strict_types=1 ortamlarda 64-bit PHP'nin sayisal dizi anahtarini int'e cevirmesine karsi
+    // buildConsolidatedGroupsByVkn() her zaman string dis anahtar ("vkn:...") ve string vkn_tckn dondurur
+    $strictStringConsumer = static fn (string $vknKey, string $vknValue): string => $vknKey . '=' . $vknValue;
+    $strictGroups = $builder->buildConsolidatedGroupsByVkn([$storeTr, $storeEu, $storeOtherVkn], 2025);
+    $assertSame(2, count($strictGroups));
+    foreach ($strictGroups as $safeKey => $group) {
+        $assertSame(true, is_string($safeKey), 'buildConsolidatedGroupsByVkn dis anahtari daima string olmali');
+        $assertSame(true, str_starts_with($safeKey, 'vkn:'));
+        $assertSame(true, is_string($group['vkn_tckn']));
+        $assertSame($safeKey . '=' . $group['vkn_tckn'], $strictStringConsumer($safeKey, $group['vkn_tckn']));
+        foreach ($group['rows'] as $row) {
+            $assertSame($group['vkn_tckn'], $row->scopeKey);
+        }
+    }
 });
 
 // 2. Bos ay tek satir baslik CSV ve dogrulama
@@ -427,6 +446,164 @@ $runTest('CodeListLoader loads 81 TR provinces and PiiMasker masks sensitive fie
     $assertSame('mu***@ornek.com', $masked['email']);
     $assertSame('*******4567', $masked['phone']);
     $assertSame('DE', $masked['country_code']);
+});
+
+// 10. RFC 4180 cok satirli tirnakli CSV, gecersiz sayisal reddi, baslik formul korumasi ve odeme uyarisi
+$runTest('CsvValidator parses RFC4180 multiline quoted fields, rejects invalid numerics, and warns on unknown payment', static function () use ($assertSame, $assertTrue): void {
+    $registry = new TemplateRegistry();
+    $vendorsTpl = $registry->get('ahs_monthly_vendors');
+    $crossTpl = $registry->get('cross_border_annual');
+    $validator = new CsvValidator();
+
+    // Cok satirli tirnakli unvan
+    $multilineCsv = "DONEM_YIL,DONEM_AY,VKN_TCKN,MERSIS_NO,UNVAN,IL_KODU,KATEGORI_KODU,ISLEM_HACMI_TRY,SIPARIS_ADEDI\n"
+        . "2026,11,1234567890,,\"Ornek Ticaret\nVe Lojistik A.S.\",34,GENEL,12500.50,3";
+    $multiReport = $validator->validate($multilineCsv, $vendorsTpl);
+    $assertTrue($multiReport['valid'], 'RFC4180 cok satirli tirnakli alan gecerli olmali');
+    $assertSame(1, $multiReport['row_count'], 'Cok satirli tirnakli kayit tek veri satiri sayilmali');
+
+    // Gecersiz sayisal metin sessizce 0'a cevrilmemeli, reddedilmeli
+    $invalidNumCsv = "DONEM_YIL,DONEM_AY,VKN_TCKN,MERSIS_NO,UNVAN,IL_KODU,KATEGORI_KODU,ISLEM_HACMI_TRY,SIPARIS_ADEDI\n"
+        . "2026,11,1234567890,,Ornek A.S.,34,GENEL,abc,xyz";
+    $invalidNumReport = $validator->validate($invalidNumCsv, $vendorsTpl);
+    $assertSame(false, $invalidNumReport['valid'], 'Gecersiz sayisal metinler reddedilmeli');
+    $errCodes = array_column($invalidNumReport['errors'], 'code');
+    $assertTrue(in_array('INVALID_DECIMAL', $errCodes, true), 'INVALID_DECIMAL donmeli');
+    $assertTrue(in_array('INVALID_INTEGER', $errCodes, true), 'INVALID_INTEGER donmeli');
+
+    // Baslik formul enjeksiyonu korumasi
+    $safeHeader = CsvSanitizer::encodeHeaderRow(['=YIL', 'ULKE_KODU'], ',', true);
+    $assertSame("'=YIL,ULKE_KODU", $safeHeader, 'Baslik satirinda formul tetikleyici notrlenmeli');
+
+    // Yaygin odeme kodlari uyarisiz gecmeli, bilinmeyen kod hata degil uyari vermeli
+    $paymentCsv = "YIL,ULKE_KODU,ODEME_YONTEMI,ISLEM_ADEDI,TOPLAM_TUTAR_TRY\n"
+        . "2025,DE,CARD,2,1000.00\n"
+        . "2025,US,IYZICO,1,500.00\n"
+        . "2025,FR,OZEL_KOD_99,1,250.00";
+    $payReport = $validator->validate($paymentCsv, $crossTpl);
+    $assertTrue($payReport['valid'], 'Bilinmeyen odeme kodu hata degil yalnizca uyari uretmeli');
+    $warnCodes = array_column($payReport['warnings'], 'code');
+    $assertTrue(in_array('UNKNOWN_PAYMENT_METHOD', $warnCodes, true), 'UNKNOWN_PAYMENT_METHOD uyarisi uretilmeli');
+});
+
+// 11. TemplateRegistry sutun sirasi degistiginde baslik adina gore otomatik eslestirme
+$runTest('TemplateRegistry maps reordered e-Devlet CSV headers by name and builds Turkish summary', static function () use ($assertSame, $assertTrue): void {
+    $storage = new InMemoryConfigStorage();
+    $registry = new TemplateRegistry(null, $storage);
+
+    $reorderedSample = "TOPLAM_TUTAR_TRY;ODEME_YONTEMI;ULKE_KODU;ISLEM_ADEDI;YIL\n";
+    $report = $registry->importCustomCsvHeaderWithReport('cross_border_annual', $reorderedSample, 'store_reordered');
+    $tpl = $report['template'];
+
+    $assertTrue($report['reordered'], 'Yeniden siralanmis baslik algilanmali');
+    $assertSame(['net_amount_try', 'payment_method', 'country_code', 'order_count', 'year'], $tpl->getColumnKeys());
+    $assertTrue(count($report['warnings']) >= 1, 'Kullanici dostu Turkce uyari uretilmeli');
+    $assertTrue($report['summary_tr'] !== '', 'Turkce ozet dolu olmali');
+});
+
+// 12. ConfigSnapshot databaseCountry ve ChangeDetector extra alan fark tespiti
+$runTest('ChangeDetector tracks databaseCountry and important extra keys with 30-day deadline', static function () use ($assertSame, $assertTrue): void {
+    $detector = new ChangeDetector(null, 30);
+    $t0 = new \DateTimeImmutable('2026-03-01 10:00:00');
+    $t1 = new \DateTimeImmutable('2026-03-10 10:00:00');
+
+    $prev = new ConfigSnapshot(
+        storeKey: 'm2:store:1',
+        capturedAt: $t0,
+        domain: 'magaza.com.tr',
+        vknTckn: '1234567890',
+        mersis: '0123456789000011',
+        kep: 'magaza@hs01.kep.tr',
+        role: StoreContext::ROLE_HS,
+        extra: ['host_provider' => 'AWS Frankfurt', 'tax_office' => 'Kadikoy'],
+        databaseCountry: 'DE',
+    );
+    $curr = new ConfigSnapshot(
+        storeKey: 'm2:store:1',
+        capturedAt: $t1,
+        domain: 'magaza.com.tr',
+        vknTckn: '1234567890',
+        mersis: '0123456789000011',
+        kep: 'magaza@hs01.kep.tr',
+        role: StoreContext::ROLE_HS,
+        extra: ['host_provider' => 'Turkcell DC', 'tax_office' => 'Kadikoy'],
+        databaseCountry: 'TR',
+    );
+
+    $assertSame('TR', $curr->getDatabaseCountry());
+    $events = $detector->detectChanges($prev, $curr, $t1);
+    $fields = array_map(static fn ($e): string => $e->field, $events);
+    sort($fields);
+    $assertSame(['database_country', 'extra.host_provider'], $fields);
+    $assertSame('2026-04-09', $events[0]->dueAt->format('Y-m-d'));
+    $assertTrue(array_key_exists('database_country', $curr->toArray()));
+});
+
+// 13. 249 ISO 3166-1 ulke kodu kontrolu
+$runTest('CodeListLoader loads all 249 ISO 3166-1 countries with TR and EN names', static function () use ($assertSame, $assertTrue): void {
+    $loader = new CodeListLoader();
+    $countries = $loader->getCountryMap();
+    $assertSame(249, count($countries), 'Tam 249 ISO 3166-1 ulkesi yuklenmeli');
+    $assertTrue(isset($countries['TR']['name_tr'], $countries['TR']['name_en']));
+    $assertSame('Türkiye', $countries['TR']['name_tr']);
+    $assertSame('Germany', $countries['DE']['name_en']);
+    $assertTrue($loader->isKnownCountryCode('ZW'));
+});
+
+// 14. Tekil manifest kanal kontrolu ve basarisiz migration hata raporlamasi
+$runTest('Updater enforces channel on single-package manifest and MigrationRunner reports failure cleanly', static function () use ($assertSame, $assertTrue): void {
+    $betaFeed = new class () implements UpdateFeedClientInterface {
+        public function fetchManifest(string $channel = 'stable'): array
+        {
+            return [
+                'package' => 'ebsis/core',
+                'platform' => 'core',
+                'version' => '0.2.0-beta.1',
+                'min_php' => '8.1.0',
+                'min_platform_version' => '0.0.0',
+                'min_core_version' => '0.1.0',
+                'released_at' => '2026-12-20',
+                'channel' => 'beta',
+                'download_url' => 'https://github.com/ugurulusans/Ebsis/releases/download/v0.2.0-beta.1/ebsis-core-v0.2.0-beta.1.zip',
+                'sha256' => 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+                'changelog_url' => 'https://github.com/ugurulusans/Ebsis/blob/main/CHANGELOG.md',
+                'notes' => 'Beta release',
+                'requires_migration' => false,
+            ];
+        }
+    };
+
+    $updater = new Updater($betaFeed);
+    $channelRejected = false;
+    try {
+        $updater->checkForUpdate('0.1.0', 'core', 'stable');
+    } catch (\RuntimeException) {
+        $channelRejected = true;
+    }
+    $assertTrue($channelRejected, 'Tekil manifestte stable istenirken beta kanali reddedilmeli');
+
+    $betaCheck = $updater->checkForUpdate('0.1.0', 'core', 'beta');
+    $assertTrue($betaCheck['update_available'], 'beta kanali istendiginde tekil beta manifesti kabul edilmeli');
+
+    // Basarisiz migration uygulandi olarak isaretlenmemeli
+    $storage = new InMemoryConfigStorage();
+    $failingMigration = new class () implements MigrationInterface {
+        public function getId(): string { return '2026_12_99_fail'; }
+        public function getVersion(): string { return '0.2.0'; }
+        public function getDescription(): string { return 'Bilerek basarisiz olan migration'; }
+        public function up(ConfigStorageInterface $storage): void { throw new \RuntimeException('DB baglanti hatasi'); }
+        public function down(ConfigStorageInterface $storage): void {}
+    };
+
+    $runner = new MigrationRunner($storage, [$failingMigration]);
+    $caughtMessage = '';
+    try {
+        $runner->migrate();
+    } catch (\RuntimeException $e) {
+        $caughtMessage = $e->getMessage();
+    }
+    $assertTrue(str_contains($caughtMessage, '2026_12_99_fail'), 'Hata mesaji basarisiz migration ID icermeli');
+    $assertSame([], $runner->getAppliedMigrations(), 'Basarisiz migration uygulandi olarak kaydedilmemeli');
 });
 
 echo "\n--- OZET ---\n";

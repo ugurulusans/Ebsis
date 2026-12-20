@@ -19,3 +19,32 @@
 .ebsis-change-warning ul {
   margin: 8px 0 0;
 }
+
+.ebsis-checklist-list {
+  list-style: none;
+  padding-left: 0;
+  margin: 0;
+}
+
+.ebsis-checklist-list li {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid #ddd;
+  background: #fff;
+}
+
+.ebsis-check-icon {
+  margin-right: 8px;
+}
+
+.ebsis-check-ok {
+  border-color: #72c279;
+}
+
+.ebsis-check-warn {
+  border-color: #f0ad4e;
+}
+
+.ebsis-check-fail {
+  border-color: #d9534f;
+}

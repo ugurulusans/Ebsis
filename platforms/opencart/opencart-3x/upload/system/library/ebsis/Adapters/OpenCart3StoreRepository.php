@@ -41,6 +41,9 @@ final class OpenCart3StoreRepository implements StoreRepositoryInterface
             $url = (string) ($row['ssl'] ?: $row['url'] ?: '');
             $domain = $this->extractHost($url);
 
+            $mobileAppsRaw = (string) ($settings['module_ebsis_compliance_mobile_apps'] ?? '');
+            $mobileApps = array_values(array_filter(array_map('trim', preg_split('/[\r\n,]+/', $mobileAppsRaw) ?: [])));
+
             $stores[] = $this->hydrateStoreContext([
                 'storeKey' => (string) $storeId,
                 'name' => (string) $row['name'],
@@ -50,12 +53,15 @@ final class OpenCart3StoreRepository implements StoreRepositoryInterface
                 'kep' => (string) ($settings['module_ebsis_compliance_kep_address'] ?? ''),
                 'role' => (string) ($settings['module_ebsis_compliance_role'] ?? StoreContext::ROLE_HS),
                 'baseCurrency' => strtoupper((string) ($settings['config_currency'] ?? $this->config->get('config_currency') ?? 'TRY')),
+                'infrastructureProvider' => (string) ($settings['module_ebsis_compliance_infrastructure_provider'] ?? 'OpenCart (Self-Hosted)'),
+                'mobileApps' => $mobileApps,
                 'active' => (bool) ($settings['module_ebsis_compliance_status'] ?? true),
                 'metadata' => [
                     'store_id' => $storeId,
                     'url' => $url,
                     'is_default' => false,
                     'platform' => 'opencart-3x',
+                    'database_country' => strtoupper((string) ($settings['module_ebsis_compliance_database_country'] ?? 'TR')),
                     'ssl' => (string) ($row['ssl'] ?? ''),
                 ],
             ]);
@@ -143,6 +149,9 @@ final class OpenCart3StoreRepository implements StoreRepositoryInterface
         $url = $this->resolveDefaultStoreUrl();
         $domain = $this->extractHost($url);
 
+        $mobileAppsRaw = (string) ($settings['module_ebsis_compliance_mobile_apps'] ?? '');
+        $mobileApps = array_values(array_filter(array_map('trim', preg_split('/[\r\n,]+/', $mobileAppsRaw) ?: [])));
+
         return $this->hydrateStoreContext([
             'storeKey' => '0',
             'name' => (string) ($this->config->get('config_name') ?: 'Default Store'),
@@ -152,12 +161,15 @@ final class OpenCart3StoreRepository implements StoreRepositoryInterface
             'kep' => (string) ($settings['module_ebsis_compliance_kep_address'] ?? ''),
             'role' => (string) ($settings['module_ebsis_compliance_role'] ?? StoreContext::ROLE_HS),
             'baseCurrency' => strtoupper((string) ($settings['config_currency'] ?? $this->config->get('config_currency') ?? 'TRY')),
+            'infrastructureProvider' => (string) ($settings['module_ebsis_compliance_infrastructure_provider'] ?? 'OpenCart (Self-Hosted)'),
+            'mobileApps' => $mobileApps,
             'active' => (bool) ($settings['module_ebsis_compliance_status'] ?? true),
             'metadata' => [
                 'store_id' => 0,
                 'url' => $url,
                 'is_default' => true,
                 'platform' => 'opencart-3x',
+                'database_country' => strtoupper((string) ($settings['module_ebsis_compliance_database_country'] ?? 'TR')),
             ],
         ]);
     }

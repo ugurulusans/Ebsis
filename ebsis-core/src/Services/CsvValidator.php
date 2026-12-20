@@ -10,7 +10,8 @@ use Ebsis\Core\Support\MoneyHelper;
 
 /**
  * ETBIS yukleme oncesi tarayici/PHP ici CSV on dogrulayici.
- * Windows'a bagimli resmi "ETBIS Csv Kontrol Uygulamasi" oncesi hizli hata yakalama saglar.
+ * RFC 4180 cok satirli tirnakli alanlari destekler; resmi Windows masaustu
+ * "ETBIS Csv Kontrol Uygulamasi" oncesi hizli hata yakalama saglar.
  */
 final class CsvValidator
 {
@@ -133,17 +134,39 @@ final class CsvValidator
             return $this->buildReport($template, $delimiter, 0, false, $errors, $warnings);
         }
 
-        $rawLines = explode("\n", $normalized);
+        if ($this->hasUnclosedQuote($normalized)) {
+            $errors[] = [
+                'line' => 1,
+                'column' => null,
+                'code' => 'UNCLOSED_QUOTE',
+                'message' => 'CSV iceriginde kapatilmamis cift tirnak (") bulundu.',
+            ];
+
+            return $this->buildReport($template, $delimiter, 0, false, $errors, $warnings);
+        }
+
+        $records = $this->parseRfc4180Records($normalized, $delimiter);
+        if ($records === []) {
+            $errors[] = [
+                'line' => 1,
+                'column' => null,
+                'code' => 'EMPTY_FILE',
+                'message' => 'CSV icerigi ayristirilamadi veya bos.',
+            ];
+
+            return $this->buildReport($template, $delimiter, 0, false, $errors, $warnings);
+        }
+
         $expectedHeaders = $template->getHeaders();
         $expectedCount = count($expectedHeaders);
 
         // Baslik satiri kontrolu
-        $headerFields = str_getcsv($rawLines[0], $delimiter, '"', '');
-        $trimmedHeaders = array_map('trim', $headerFields);
+        $headerRecord = $records[0];
+        $trimmedHeaders = array_map(static fn (?string $h): string => trim((string) $h), $headerRecord['cells']);
 
         if (count($trimmedHeaders) !== $expectedCount) {
             $errors[] = [
-                'line' => 1,
+                'line' => $headerRecord['line'],
                 'column' => null,
                 'code' => 'HEADER_COLUMN_COUNT_MISMATCH',
                 'message' => sprintf(
@@ -157,7 +180,7 @@ final class CsvValidator
             foreach ($expectedHeaders as $idx => $expectedHeader) {
                 if ($trimmedHeaders[$idx] !== $expectedHeader) {
                     $errors[] = [
-                        'line' => 1,
+                        'line' => $headerRecord['line'],
                         'column' => $expectedHeader,
                         'code' => 'HEADER_NAME_MISMATCH',
                         'message' => sprintf(
@@ -181,13 +204,14 @@ final class CsvValidator
         }
 
         $dataRowCount = 0;
-        $totalLines = count($rawLines);
+        $totalRecords = count($records);
 
-        for ($i = 1; $i < $totalLines; $i++) {
-            $lineNo = $i + 1;
-            $rawLine = $rawLines[$i];
+        for ($i = 1; $i < $totalRecords; $i++) {
+            $record = $records[$i];
+            $lineNo = $record['line'];
+            $cells = $record['cells'];
 
-            if (trim($rawLine) === '') {
+            if ($record['is_blank']) {
                 $errors[] = [
                     'line' => $lineNo,
                     'column' => null,
@@ -198,7 +222,6 @@ final class CsvValidator
             }
 
             $dataRowCount++;
-            $cells = str_getcsv($rawLine, $delimiter, '"', '');
             if (count($cells) !== $expectedCount) {
                 $errors[] = [
                     'line' => $lineNo,
@@ -214,7 +237,8 @@ final class CsvValidator
             }
 
             foreach ($template->columns as $colIndex => $colDef) {
-                $colHeader = (string) ($colDef['header'] ?? $colDef['key'] ?? ('col_' . $colIndex));
+                $colKey = (string) ($colDef['key'] ?? '');
+                $colHeader = (string) ($colDef['header'] ?? ($colKey !== '' ? $colKey : ('col_' . $colIndex)));
                 $colType = (string) ($colDef['type'] ?? 'string');
                 $required = (bool) ($colDef['required'] ?? false);
                 $cellValue = trim((string) ($cells[$colIndex] ?? ''));
@@ -231,7 +255,11 @@ final class CsvValidator
                     continue;
                 }
 
-                $this->validateCellValue($cellValue, $colDef, $colType, $colHeader, $lineNo, $errors, $warnings);
+                $effectiveType = ($colType === 'string' && $colKey === 'payment_method')
+                    ? 'payment_method'
+                    : $colType;
+
+                $this->validateCellValue($cellValue, $colDef, $effectiveType, $colHeader, $lineNo, $errors, $warnings);
             }
         }
 
@@ -246,6 +274,64 @@ final class CsvValidator
         }
 
         return $this->buildReport($template, $delimiter, $dataRowCount, $isEmptyPeriod, $errors, $warnings);
+    }
+
+    /**
+     * php://temp + fgetcsv(..., escape: '') ile gercek RFC 4180 cok satirli tirnakli
+     * alan ayristirmasi yapar ve her kaydin fiziksel baslangic satir numarasini korur.
+     *
+     * @return array<int, array{line: int, cells: array<int, ?string>, is_blank: bool}>
+     */
+    private function parseRfc4180Records(string $normalizedCsv, string $delimiter): array
+    {
+        $stream = fopen('php://temp', 'r+');
+        if ($stream === false) {
+            throw new \RuntimeException('Gecici CSV akisi (php://temp) acilamadi.');
+        }
+
+        fwrite($stream, $normalizedCsv);
+        rewind($stream);
+
+        $records = [];
+        $currentLine = 1;
+
+        while (($row = fgetcsv($stream, 0, $delimiter, '"', '')) !== false) {
+            $isBlank = (count($row) === 1 && ($row[0] === null || trim((string) $row[0]) === ''));
+            $records[] = [
+                'line' => $currentLine,
+                'cells' => $row,
+                'is_blank' => $isBlank,
+            ];
+
+            $embeddedNewlines = 0;
+            foreach ($row as $cell) {
+                if (is_string($cell) && str_contains($cell, "\n")) {
+                    $embeddedNewlines += substr_count($cell, "\n");
+                }
+            }
+            $currentLine += 1 + $embeddedNewlines;
+        }
+
+        fclose($stream);
+
+        return $records;
+    }
+
+    private function hasUnclosedQuote(string $csv): bool
+    {
+        $inQuotes = false;
+        $len = strlen($csv);
+        for ($i = 0; $i < $len; $i++) {
+            if ($csv[$i] === '"') {
+                if ($inQuotes && ($i + 1) < $len && $csv[$i + 1] === '"') {
+                    $i++;
+                    continue;
+                }
+                $inQuotes = !$inQuotes;
+            }
+        }
+
+        return $inQuotes;
     }
 
     /**
@@ -278,7 +364,9 @@ final class CsvValidator
                 return;
             }
 
-            if (!MoneyHelper::isValidStrictDecimal($value)) {
+            $allowNegative = isset($colDef['min']) && (float) $colDef['min'] < 0.0;
+            $decimalPattern = $allowNegative ? '/^-?\d+(\.\d+)?$/' : '/^\d+(\.\d+)?$/';
+            if (preg_match($decimalPattern, $value) !== 1) {
                 $errors[] = [
                     'line' => $lineNo,
                     'column' => $colHeader,
@@ -311,12 +399,14 @@ final class CsvValidator
         }
 
         if ($colType === 'integer') {
-            if (preg_match('/^-?\d+$/', $value) !== 1) {
+            $allowNegative = isset($colDef['min']) && (int) $colDef['min'] < 0;
+            $intPattern = $allowNegative ? '/^-?\d+$/' : '/^\d+$/';
+            if (preg_match($intPattern, $value) !== 1) {
                 $errors[] = [
                     'line' => $lineNo,
                     'column' => $colHeader,
                     'code' => 'INVALID_INTEGER',
-                    'message' => sprintf('"%s" alani tam sayi olmalidir: "%s".', $colHeader, $value),
+                    'message' => sprintf('"%s" alani gecerli tam sayi degil: "%s".', $colHeader, $value),
                 ];
 
                 return;
@@ -337,6 +427,22 @@ final class CsvValidator
                     'column' => $colHeader,
                     'code' => 'VALUE_ABOVE_MAX',
                     'message' => sprintf('"%s" degeri maksimum %d olmalidir.', $colHeader, (int) $colDef['max']),
+                ];
+            }
+
+            return;
+        }
+
+        if ($colType === 'payment_method') {
+            if (!$this->codeListLoader->isKnownPaymentMethodCode($value)) {
+                $warnings[] = [
+                    'line' => $lineNo,
+                    'column' => $colHeader,
+                    'code' => 'UNKNOWN_PAYMENT_METHOD',
+                    'message' => sprintf(
+                        '"%s" odeme yontemi kodu yerlesik referans listesinde bulunamadi (hata degildir; e-Devlet kod listesiyle teyit ediniz).',
+                        $value
+                    ),
                 ];
             }
 

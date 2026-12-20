@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Ebsis\Compliance\Controller\Adminhtml\Compliance;
 
-use Ebsis\Compliance\Model\ComplianceService;
+use Ebsis\Compliance\Model\ComplianceServiceProvider;
 use Magento\Backend\App\Action;
 use Magento\Backend\App\Action\Context;
 use Magento\Framework\App\Action\HttpPostActionInterface;
@@ -20,7 +20,7 @@ class ValidateCsv extends Action implements HttpPostActionInterface
 
     public function __construct(
         Context $context,
-        private readonly ComplianceService $complianceService,
+        private readonly ComplianceServiceProvider $complianceServiceProvider,
         private readonly JsonFactory $resultJsonFactory
     ) {
         parent::__construct($context);
@@ -30,8 +30,17 @@ class ValidateCsv extends Action implements HttpPostActionInterface
     {
         $resultJson = $this->resultJsonFactory->create();
 
+        if (!$this->complianceServiceProvider->isCoreAvailable()) {
+            return $resultJson->setHttpResponseCode(500)->setData([
+                'success' => false,
+                'valid' => false,
+                'errors' => [$this->complianceServiceProvider->getCoreMissingMessage()],
+                'warnings' => [],
+            ]);
+        }
+
         try {
-            $reportType = trim((string) $this->getRequest()->getParam('report_type', ComplianceService::REPORT_CROSS_BORDER));
+            $reportType = trim((string) $this->getRequest()->getParam('report_type', 'hs_export'));
             $csvContent = (string) $this->getRequest()->getParam('csv_content', '');
 
             $uploadedFile = $this->getRequest()->getFiles('csv_file');
@@ -39,7 +48,7 @@ class ValidateCsv extends Action implements HttpPostActionInterface
                 $csvContent = (string) file_get_contents((string) $uploadedFile['tmp_name']);
             }
 
-            $validation = $this->complianceService->validateCsvContent($csvContent, $reportType);
+            $validation = $this->complianceServiceProvider->get()->validateCsvContent($csvContent, $reportType);
 
             return $resultJson->setData([
                 'success' => true,

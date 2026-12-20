@@ -44,6 +44,19 @@ final class CsvSanitizer
     }
 
     /**
+     * Baslik satirini istege bagli formul enjeksiyonu korumasiyla kodlar.
+     *
+     * @param array<int, string> $headers
+     */
+    public static function encodeHeaderRow(
+        array $headers,
+        string $delimiter = ',',
+        bool $protectFormulas = true,
+    ): string {
+        return self::encodeRow($headers, $delimiter, [], $protectFormulas);
+    }
+
+    /**
      * @param array<int, string> $fields
      * @param array<int, bool>   $numericFlags
      */

@@ -19,6 +19,16 @@ final class CoreLoader
     {
         return interface_exists(\Ebsis\Core\Contracts\StoreRepositoryInterface::class)
             && interface_exists(\Ebsis\Core\Contracts\OrderProviderInterface::class)
-            && interface_exists(\Ebsis\Core\Contracts\ConfigStorageInterface::class);
+            && interface_exists(\Ebsis\Core\Contracts\ConfigStorageInterface::class)
+            && interface_exists(\Ebsis\Core\Contracts\VendorProviderInterface::class);
+    }
+
+    public static function missingPackageMessage(): string
+    {
+        if (defined('EBSIS_CORE_MISSING_MESSAGE')) {
+            return (string) EBSIS_CORE_MISSING_MESSAGE;
+        }
+
+        return 'Eklenti paketi eksik yüklenmiş. Lütfen tam kurulum ZIP dosyasını (ebsis-prestashop.zip) tekrar yükleyin.';
     }
 }

@@ -21,6 +21,7 @@ class InitializeDefaultSettings implements DataPatchInterface, PatchVersionInter
         'ebsis_compliance/general/role' => 'hs',
         'ebsis_compliance/general/scope_mode' => 'store_view',
         'ebsis_compliance/general/origin_country' => 'TR',
+        'ebsis_compliance/registration/infrastructure_provider' => 'Magento 2 / Adobe Commerce',
         'ebsis_compliance/reporting/include_canceled_orders' => '0',
         'ebsis_compliance/reporting/include_refunded_orders' => '1',
         'ebsis_compliance/reporting/fallback_try_rates_json' => '{"USD":35.0,"EUR":38.0,"GBP":44.0}',

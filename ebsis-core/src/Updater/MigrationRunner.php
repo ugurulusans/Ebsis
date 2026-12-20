@@ -9,6 +9,13 @@ use Ebsis\Core\Support\SemVer;
 
 /**
  * Idempotent, SemVer sirali ve geriye alinabilir (rollback destekli) surum gecis calistiricisi.
+ *
+ * Atomiklik ve Kismi Yazim (Partial Write) Notu:
+ * - ConfigStorageInterface veritabani (PDO / mysqli / WPDB) tabanli bir adaptorse, basarisiz bir
+ *   `up()` cagrisindan sonra kismi yazim kalmamasi icin kurucuda istege bagli `$transactionExecutor`
+ *   verilebilir (ornek: `fn(callable $fn) => $pdo->beginTransaction(); ... $pdo->commit();`).
+ * - Transaction sarmalayici verilmediginde migration `up()` metodu idempotent yazilmalidir;
+ *   hata durumunda migration uygulandi olarak ISARETLENMEZ ve ayrintili hata firlatilir.
  */
 final class MigrationRunner
 {
@@ -18,13 +25,19 @@ final class MigrationRunner
     /** @var MigrationInterface[] */
     private array $migrations = [];
 
+    /** @var (callable(callable(): void): void)|null */
+    private $transactionExecutor;
+
     /**
-     * @param MigrationInterface[] $migrations
+     * @param MigrationInterface[]                    $migrations
+     * @param (callable(callable(): void): void)|null $transactionExecutor PDO/DB transaction sarmalayicisi (opsiyonel)
      */
     public function __construct(
         private readonly ConfigStorageInterface $storage,
         array $migrations = [],
+        ?callable $transactionExecutor = null,
     ) {
+        $this->transactionExecutor = $transactionExecutor;
         foreach ($migrations as $migration) {
             $this->register($migration);
         }
@@ -74,6 +87,9 @@ final class MigrationRunner
 
     /**
      * Bekleyen gecisleri sirayla uygular ve uygulanan gecis ID listesini dondurur.
+     * Bir migration `up()` sirasinda hata verirse uygulandi olarak kaydedilmez,
+     * varsa transaction geri alinir ve hangi migration'in hangi adimda basarisiz
+     * oldugunu acikca bildiren RuntimeException firlatilir.
      *
      * @return string[]
      */
@@ -84,15 +100,43 @@ final class MigrationRunner
         $timestamp = ($now ?? new \DateTimeImmutable('now'))->format(\DateTimeInterface::ATOM);
 
         foreach ($this->getPendingMigrations($targetVersion) as $migration) {
-            $migration->up($this->storage);
-            $applied[$migration->getId()] = [
-                'id' => $migration->getId(),
-                'version' => $migration->getVersion(),
-                'description' => $migration->getDescription(),
-                'applied_at' => $timestamp,
-            ];
-            $this->storage->set(self::STORAGE_SCOPE, self::APPLIED_KEY, $applied);
-            $executedIds[] = $migration->getId();
+            $migrationId = $migration->getId();
+            $migrationVersion = $migration->getVersion();
+
+            try {
+                $step = function () use ($migration, &$applied, $migrationId, $migrationVersion, $timestamp): void {
+                    $migration->up($this->storage);
+                    $nextApplied = $applied;
+                    $nextApplied[$migrationId] = [
+                        'id' => $migrationId,
+                        'version' => $migrationVersion,
+                        'description' => $migration->getDescription(),
+                        'applied_at' => $timestamp,
+                    ];
+                    $this->storage->set(self::STORAGE_SCOPE, self::APPLIED_KEY, $nextApplied);
+                    $applied = $nextApplied;
+                };
+
+                if ($this->transactionExecutor !== null) {
+                    ($this->transactionExecutor)($step);
+                } else {
+                    $step();
+                }
+
+                $executedIds[] = $migrationId;
+            } catch (\Throwable $e) {
+                throw new \RuntimeException(
+                    sprintf(
+                        'Migration basarisiz oldu [id=%s, version=%s]. Onceki basarili gecis sayisi=%d. Kismi yazim riskine karsi veritabani durumu kontrol edilmelidir. Neden: %s',
+                        $migrationId,
+                        $migrationVersion,
+                        count($executedIds),
+                        $e->getMessage()
+                    ),
+                    0,
+                    $e
+                );
+            }
         }
 
         return $executedIds;
@@ -114,9 +158,29 @@ final class MigrationRunner
             throw new \RuntimeException(sprintf('Geri alinacak migration sinifi kayitli degil: %s', (string) $lastId));
         }
 
-        $this->migrations[$lastId]->down($this->storage);
-        unset($applied[$lastId]);
-        $this->storage->set(self::STORAGE_SCOPE, self::APPLIED_KEY, $applied);
+        $migration = $this->migrations[$lastId];
+
+        try {
+            $step = function () use ($migration, &$applied, $lastId): void {
+                $migration->down($this->storage);
+                $nextApplied = $applied;
+                unset($nextApplied[$lastId]);
+                $this->storage->set(self::STORAGE_SCOPE, self::APPLIED_KEY, $nextApplied);
+                $applied = $nextApplied;
+            };
+
+            if ($this->transactionExecutor !== null) {
+                ($this->transactionExecutor)($step);
+            } else {
+                $step();
+            }
+        } catch (\Throwable $e) {
+            throw new \RuntimeException(
+                sprintf('Migration rollback basarisiz oldu [id=%s]: %s', $lastId, $e->getMessage()),
+                0,
+                $e
+            );
+        }
 
         return $lastId;
     }

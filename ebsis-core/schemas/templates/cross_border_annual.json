@@ -27,7 +27,7 @@
     {
       "key": "payment_method",
       "header": "ODEME_YONTEMI",
-      "type": "string",
+      "type": "payment_method",
       "required": true
     },
     {

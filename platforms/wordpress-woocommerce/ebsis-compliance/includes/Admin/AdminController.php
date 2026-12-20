@@ -4,13 +4,12 @@ namespace Ebsis\Woo\Admin;
 use Ebsis\Woo\Adapters\{WpStoreRepository,WpConfigStorage};
 use Ebsis\Woo\Updater\WpPluginUpdater;
 use Ebsis\Core\Models\ConfigSnapshot;
-use Ebsis\Core\Services\LegacyQrScanner;
+
 
 final class AdminController
 {
-    private const FIELDS = ['vkn'=>'VKN/TCKN','mersis'=>'MERSİS','kep'=>'KEP','payment'=>'Ödeme','shipping'=>'Kargo','domain'=>'Alan adı'];
-    private const ROLES = ['hs','hs_export','ahs','infrastructure'];
-
+    private const FIELDS = ['vkn'=>'VKN/TCKN','mersis'=>'MERSİS','kep'=>'KEP','databaseCountry'=>'Veritabanının barındığı ülke',
+        'infrastructureProvider'=>'Altyapı sağlayıcı','mobileApps'=>'Mobil uygulamalar (virgülle ayırın)','extra'=>'Ek bilgiler','payment'=>'Ödeme','shipping'=>'Kargo','domain'=>'Alan adı'];
     public function register(): void
     {
         add_action('admin_menu',function () {
@@ -53,17 +52,29 @@ final class AdminController
                     $this->notice = 'Profil eklendi.';
                     break;
                 case 'save':
-                    $settings = ['role'=>in_array($post['role'],self::ROLES,true) ? $post['role'] : 'hs'];
+                    $settings = ['export'=>!empty($post['export']),'vendors'=>!empty($post['vendors'])];
+                    $settings['role'] = !empty($post['infrastructure']) ? 'infrastructure'
+                        : ($settings['vendors'] ? 'ahs' : ($settings['export'] ? 'hs_export' : 'hs'));
+                    $defaults = WpStoreRepository::defaults();
                     foreach (self::FIELDS as $field=>$label) {
-                        $settings[$field] = sanitize_text_field($post[$field]);
-                        if ($old && $settings[$field] !== $old[$field]) {
+                        $value = sanitize_text_field($post[$field] ?? '');
+                        $settings[$field] = match ($field) {
+                            'mobileApps'=>array_values(array_filter(array_map('trim',explode(',',$value)))),
+                            'extra'=>['notes'=>$value],
+                            'infrastructureProvider'=>$value ?: $defaults[$field],
+                            default=>$value
+                        };
+                        if ($old && $settings[$field] !== ($old[$field] ?? $defaults[$field] ?? '') && $field !== 'extra') {
                             $settings['due'][$field] = current_datetime()->modify('+30 days')->format('Y-m-d');
                         }
                     }
                     if (empty($post['reported'])) $settings['due'] = ($old['due'] ?? []) + ($settings['due'] ?? []);
                     $db->saveSnapshot(new ConfigSnapshot($key,current_datetime(),$settings['domain'],
                         $settings['vkn'],$settings['mersis'],$settings['kep'],$settings['role'],
-                        array_values(WpStoreRepository::mappings($settings['payment'])),array_values(WpStoreRepository::mappings($settings['shipping']))));
+                        array_values(WpStoreRepository::mappings($settings['payment'])),array_values(WpStoreRepository::mappings($settings['shipping'])),
+                        $settings['infrastructureProvider'],$settings['mobileApps'],
+                        extra: $settings['extra'] + ['databaseCountry'=>$settings['databaseCountry']],
+                        databaseCountry: $settings['databaseCountry']));
                     $db->set($key,'settings',$settings);
                     $this->notice = 'Kaydedildi.';
                     break;
@@ -72,17 +83,14 @@ final class AdminController
                     $this->notice = 'Yayın sürümü '.$manifest['version'].' '.$manifest['notes'];
                     break;
                 case 'scan':
-                    $html = wp_safe_remote_get(home_url('/'),['limit_response_size'=>2097152]);
-                    if (is_wp_error($html) || wp_remote_retrieve_response_code($html)!==200) {
-                        throw new \RuntimeException('Ana sayfa okunamadı.');
-                    }
-                    $source = wp_remote_retrieve_body($html);
-                    $hits = (new LegacyQrScanner())->scanHtml($source,home_url('/'));
-                    $this->notice = 'Eski QR bulguları '.wp_json_encode($hits,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_INVALID_UTF8_SUBSTITUTE);
+                    $this->notice = (new QrReview())->run();
                     break;
+                case 'import':
                 case 'download':
                 case 'validate':
-                    $this->notice = (new Reports())->process($key,$old['role'] ?? 'hs',$post);
+                    $role = $old['role'] ?? 'hs';
+                    if (!empty($old['export']) && !empty($post['annual'])) $role = 'hs_export';
+                    $this->notice = (new Reports())->process($key,$role,$post);
                     break;
             }
         } catch (\Throwable $error) {
@@ -106,22 +114,54 @@ final class AdminController
         foreach ($settings['due'] ?? [] as $field=>$date) {
             echo '<p><strong>'.esc_html(self::FIELDS[$field].' değişikliği için 30 günlük bildirim son tarihi '.$date).'</strong></p>';
         }
-        echo '<select name="role">';
-        foreach (self::ROLES as $role) {
-            printf('<option %s>%s</option>',selected($role,$settings['role'] ?? 'hs',false),esc_html($role));
+        $role = $settings['role'] ?? 'hs';
+        echo '<h2>'.esc_html__('Uyum Durumu','ebsis-compliance').'</h2><div style="display:flex;gap:12px;flex-wrap:wrap">';
+        $missing = [];
+        foreach (['vkn','mersis','kep','databaseCountry'] as $field) {
+            if (empty($settings[$field])) $missing[] = self::FIELDS[$field];
         }
-        echo '</select>';
+        $due = $settings['due'] ?? [];
+        $cards = [
+            $missing ? '❌ Eksik kayıtlar — '.implode(', ',$missing) : '✅ İşletme bilgileri kayıtlı',
+            !$due ? '✅ Açık değişiklik uyarısı yok' : ((min($due)<current_datetime()->format('Y-m-d') ? '❌ Süre geçti' : '⚠️ Bildirim bekliyor').' — '.min($due)),
+            $settings ? '✅ Profil kaydedildi — '.(['hs'=>'Mağaza','hs_export'=>'Yurt dışı satış','ahs'=>'Pazaryeri','infrastructure'=>'Altyapı sağlayıcı'][$role] ?? '') : '⚠️ Kurulumu kaydedin'
+        ];
+        foreach ($cards as $card) echo '<div class="card">'.esc_html($card).'</div>';
+        echo '</div><h2>'.esc_html__('3 Adımda Hızlı Kurulum','ebsis-compliance').'</h2>';
+        foreach (['export'=>esc_html__('1. Yurt dışı satış var mı?','ebsis-compliance'),
+                  'vendors'=>esc_html__('2. Başka satıcı satış yapıyor mu?','ebsis-compliance')] as $name=>$question) {
+            $yes = $settings[$name] ?? ($role === ($name==='export' ? 'hs_export' : 'ahs'));
+            echo '<p><label>'.$question.' <select name="'.$name.'"><option value="0">Hayır</option><option value="1" '.selected($yes,true,false).'>Evet</option></select></label></p>';
+        }
+        echo '<label><input type="checkbox" name="infrastructure" '.checked($role,'infrastructure',false).'>Başka işletmelere e-ticaret altyapısı sağlıyorum</label>';
+        echo '<h3>'.esc_html__('3. İşletme bilgilerini doğrulayın','ebsis-compliance').'</h3>';
+        echo '<p>Veritabanı ülkesini bilmiyorsanız barındırma sağlayıcınıza sorun.</p>';
+        $settings += WpStoreRepository::defaults();
+        $settings['mobileApps'] = implode(', ',$settings['mobileApps']);
+        $settings['extra'] = $settings['extra']['notes'] ?? '';
         foreach (self::FIELDS as $field=>$label) {
             printf('<p><label>%s <input name="%s" value="%s"></label></p>',$label,$field,esc_attr($settings[$field] ?? ''));
+        }
+        try {
+            $guide = Reports::headerGuide($role,!empty($settings['export']));
+        } catch (\Throwable $error) {
+            do_action('ebsis_error',$error);
+            $guide = 'Şablon başlıkları okunamadı. Kurulum paketini kontrol edin.';
         }
         echo '<label><input type="checkbox" name="reported">Önceki değişiklikleri bildirdim</label>
             <button name="op" value="save">'.esc_html__('Kaydet','ebsis-compliance').'</button>
             <p>HS kaydı e-Devlet üzerinden yapılır. İhracat raporu ertesi yıl 31 Mart, aylık rapor izleyen ay sonunda bildirilir.</p>
+            <p><label><input type="checkbox" name="annual">Pazaryeri profilinde yıllık yurt dışı satış raporunu kullan</label></p>
             <p>Kaydedilen rol için dönem (ihracatta yalnız yıl kullanılır)
             <label><input name="metrics" type="checkbox">AHS metrikleri</label><input name="period" type="month" value="'.esc_attr(current_datetime()->modify('first day of last month')->format('Y-m')).'">
             <button name="op" value="download">'.esc_html__('CSV indir','ebsis-compliance').'</button></p>
             <input type="file" name="csv" accept=".csv"><button name="op" value="validate">'.esc_html__('CSV doğrula','ebsis-compliance').'</button>
-            <p><button name="op" value="scan">Ana sayfada eski QR tara</button>
+            <h3>'.esc_html__('e-Devlet’ten indirdiğiniz boş CSV şablonunu yükleyin','ebsis-compliance').'</h3>
+            <p>Yukarıdan rapor türünü seçin. Dosya sadece başlık satırını içermelidir. Sütunlar soldan sağa eşleştirilir.</p>
+            <p>'.esc_html($guide).'</p>
+            <input type="file" name="template_csv"  accept=".csv">
+            <button name="op" value="import">'.esc_html__('Şablonu yükle ve eşleştir','ebsis-compliance').'</button>
+            <p><button name="op" value="scan">'.esc_html__('Eski karekodları tara','ebsis-compliance').'</button>
             <button name="op" value="update">'.esc_html__('Güncelleme kontrolü','ebsis-compliance').'</button></p></form></div>';
     }
 }

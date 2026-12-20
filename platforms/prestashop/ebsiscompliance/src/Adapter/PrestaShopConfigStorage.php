@@ -3,6 +3,10 @@ declare(strict_types=1);
 
 namespace Ebsis\PrestaShop\Adapter;
 
+if (!interface_exists(\Ebsis\Core\Contracts\ConfigStorageInterface::class, false)) {
+    return;
+}
+
 use Configuration;
 use DateTimeImmutable;
 use Db;

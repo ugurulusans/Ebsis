@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace Ebsis\Compliance\Block\Adminhtml\Compliance;
 
-use Ebsis\Compliance\Adapter\ConfigStorageAdapter;
-use Ebsis\Compliance\Adapter\StoreContextResolver;
-use Ebsis\Compliance\Model\ComplianceService;
-use Ebsis\Core\Models\ReminderItem;
+use Ebsis\Compliance\Model\ComplianceServiceProvider;
 use Magento\Backend\Block\Template;
 use Magento\Backend\Block\Template\Context;
 
 /**
- * ViewModel/Block providing multi-store summaries, deadlines, pending 30-day changes,
- * report archives, and update status to `view/adminhtml/templates/dashboard.phtml`.
+ * ViewModel/Block providing Quick Start checklist, multi-store summaries, deadlines,
+ * pending 30-day changes, AHS vendor provider status, template overrides, report archives,
+ * and update status to `view/adminhtml/templates/dashboard.phtml`.
+ *
+ * Uses ComplianceServiceProvider so missing `ebsis/core` never triggers a DI fatal error.
  */
 class Dashboard extends Template
 {
@@ -22,12 +22,73 @@ class Dashboard extends Template
      */
     public function __construct(
         Context $context,
-        private readonly StoreContextResolver $storeContextResolver,
-        private readonly ConfigStorageAdapter $configStorageAdapter,
-        private readonly ComplianceService $complianceService,
+        private readonly ComplianceServiceProvider $complianceServiceProvider,
         array $data = []
     ) {
         parent::__construct($context, $data);
+    }
+
+    public function isCoreAvailable(): bool
+    {
+        return $this->complianceServiceProvider->isCoreAvailable();
+    }
+
+    public function getCoreMissingMessage(): string
+    {
+        return $this->complianceServiceProvider->getCoreMissingMessage();
+    }
+
+    /**
+     * @return array<int, array{key: string, status: string, icon: string, title: string, detail: string, action_label: ?string}>
+     */
+    public function getComplianceChecklist(): array
+    {
+        if (!$this->isCoreAvailable()) {
+            return [[
+                'key' => 'core_package',
+                'status' => 'error',
+                'icon' => '❌',
+                'title' => 'Eklenti Çekirdek Paketi (ebsis-core)',
+                'detail' => $this->getCoreMissingMessage(),
+                'action_label' => null,
+            ]];
+        }
+
+        return $this->complianceServiceProvider->get()->buildComplianceChecklist();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getVendorProviderStatus(): array
+    {
+        if (!$this->isCoreAvailable()) {
+            return [];
+        }
+
+        return $this->complianceServiceProvider->get()->getVendorProviderStatus();
+    }
+
+    public function hasAhsStore(): bool
+    {
+        foreach ($this->getStoreHierarchy() as $store) {
+            if (($store['role'] ?? '') === 'ahs' && !empty($store['enabled'])) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function getTemplateOverview(): array
+    {
+        if (!$this->isCoreAvailable()) {
+            return [];
+        }
+
+        return $this->complianceServiceProvider->get()->getTemplateOverview();
     }
 
     /**
@@ -35,12 +96,20 @@ class Dashboard extends Template
      */
     public function getStoreHierarchy(): array
     {
-        return $this->storeContextResolver->getStoreHierarchySummary();
+        if (!$this->isCoreAvailable()) {
+            return [];
+        }
+
+        return $this->complianceServiceProvider->get()->getStoreHierarchySummary();
     }
 
     public function getScopeMode(): string
     {
-        return $this->storeContextResolver->getGlobalScopeMode();
+        if (!$this->isCoreAvailable()) {
+            return 'store_view';
+        }
+
+        return $this->complianceServiceProvider->get()->getGlobalScopeMode();
     }
 
     /**
@@ -48,7 +117,11 @@ class Dashboard extends Template
      */
     public function getPendingChangeEvents(): array
     {
-        return $this->configStorageAdapter->getPendingChangeEvents(null, 50);
+        if (!$this->isCoreAvailable()) {
+            return [];
+        }
+
+        return $this->complianceServiceProvider->get()->getPendingChangeEvents(null, 50);
     }
 
     /**
@@ -56,21 +129,11 @@ class Dashboard extends Template
      */
     public function getUpcomingReminders(): array
     {
-        $items = [];
-        foreach ($this->storeContextResolver->getActiveStores() as $store) {
-            foreach ($this->complianceService->getRemindersForStore($store) as $reminder) {
-                if ($reminder instanceof ReminderItem) {
-                    $items[] = $reminder->toArray();
-                }
-            }
+        if (!$this->isCoreAvailable()) {
+            return [];
         }
 
-        usort(
-            $items,
-            static fn (array $a, array $b): int => strcmp((string) ($a['due_at'] ?? ''), (string) ($b['due_at'] ?? ''))
-        );
-
-        return $items;
+        return $this->complianceServiceProvider->get()->getAllUpcomingReminders();
     }
 
     /**
@@ -78,7 +141,11 @@ class Dashboard extends Template
      */
     public function getRecentArchives(): array
     {
-        return $this->configStorageAdapter->getRecentArchives(null, 15);
+        if (!$this->isCoreAvailable()) {
+            return [];
+        }
+
+        return $this->complianceServiceProvider->get()->getRecentArchives(null, 15);
     }
 
     /**
@@ -86,7 +153,11 @@ class Dashboard extends Template
      */
     public function getInstalledPackageMeta(): array
     {
-        return $this->complianceService->getInstalledPackageMeta();
+        if (!$this->isCoreAvailable()) {
+            return ['package' => 'ebsis/magento2-compliance', 'version' => '0.1.0'];
+        }
+
+        return $this->complianceServiceProvider->get()->getInstalledPackageMeta();
     }
 
     /**
@@ -94,7 +165,11 @@ class Dashboard extends Template
      */
     public function getLastUpdateCheck(): array
     {
-        return $this->complianceService->getLastUpdateCheck();
+        if (!$this->isCoreAvailable()) {
+            return [];
+        }
+
+        return $this->complianceServiceProvider->get()->getLastUpdateCheck();
     }
 
     public function getExportUrl(): string
@@ -105,6 +180,11 @@ class Dashboard extends Template
     public function getValidateUrl(): string
     {
         return $this->getUrl('ebsis/compliance/validatecsv');
+    }
+
+    public function getUploadTemplateUrl(): string
+    {
+        return $this->getUrl('ebsis/compliance/uploadtemplate');
     }
 
     public function getScanQrUrl(): string

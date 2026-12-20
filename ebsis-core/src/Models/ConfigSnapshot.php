@@ -25,7 +25,13 @@ final class ConfigSnapshot
         public readonly string $infrastructureProvider = '',
         public readonly array $mobileApps = [],
         public readonly array $extra = [],
+        public readonly ?string $databaseCountry = null,
     ) {
+    }
+
+    public function getDatabaseCountry(): ?string
+    {
+        return $this->databaseCountry;
     }
 
     public static function fromStoreContext(StoreContext $store, ?\DateTimeImmutable $capturedAt = null): self
@@ -38,6 +44,11 @@ final class ConfigSnapshot
 
         $apps = array_values(array_unique(array_filter(array_map('trim', $store->mobileApps))));
         sort($apps);
+
+        $rawDbCountry = $store->metadata['database_country'] ?? $store->metadata['databaseCountry'] ?? null;
+        $dbCountry = is_string($rawDbCountry) && trim($rawDbCountry) !== ''
+            ? strtoupper(trim($rawDbCountry))
+            : null;
 
         return new self(
             storeKey: $store->storeKey,
@@ -52,6 +63,7 @@ final class ConfigSnapshot
             infrastructureProvider: trim($store->infrastructureProvider),
             mobileApps: $apps,
             extra: $store->metadata,
+            databaseCountry: $dbCountry,
         );
     }
 
@@ -73,6 +85,16 @@ final class ConfigSnapshot
             ? $capturedRaw
             : new \DateTimeImmutable((string) $capturedRaw);
 
+        $extra = is_array($data['extra'] ?? null) ? $data['extra'] : [];
+        $rawDbCountry = $data['databaseCountry']
+            ?? $data['database_country']
+            ?? $extra['database_country']
+            ?? $extra['databaseCountry']
+            ?? null;
+        $dbCountry = is_string($rawDbCountry) && trim($rawDbCountry) !== ''
+            ? strtoupper(trim($rawDbCountry))
+            : null;
+
         return new self(
             storeKey: (string) ($data['storeKey'] ?? $data['store_key'] ?? 'default'),
             capturedAt: $capturedAt,
@@ -85,7 +107,8 @@ final class ConfigSnapshot
             carriers: array_values((array) ($data['carriers'] ?? [])),
             infrastructureProvider: (string) ($data['infrastructureProvider'] ?? $data['infrastructure_provider'] ?? ''),
             mobileApps: array_values((array) ($data['mobileApps'] ?? $data['mobile_apps'] ?? [])),
-            extra: is_array($data['extra'] ?? null) ? $data['extra'] : [],
+            extra: $extra,
+            databaseCountry: $dbCountry,
         );
     }
 
@@ -107,6 +130,7 @@ final class ConfigSnapshot
             'infrastructure_provider' => $this->infrastructureProvider,
             'mobile_apps' => $this->mobileApps,
             'extra' => $this->extra,
+            'database_country' => $this->databaseCountry,
         ];
     }
 }

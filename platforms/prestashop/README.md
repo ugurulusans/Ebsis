@@ -48,8 +48,8 @@ composer install --no-dev
 | Bağlam | Davranış |
 | --- | --- |
 | `Shop::CONTEXT_SHOP` | Yalnızca seçili `id_shop` için yapılandırma, sipariş, CSV ve tarama |
-| `Shop::CONTEXT_GROUP` | Gruptaki mağazalar; konsolide rapor isteğe bağlı |
-| `Shop::CONTEXT_ALL` | Tüm mağazalar; tek mağaza veya tüm mağazalar konsolide rapor |
+| `Shop::CONTEXT_GROUP` | Gruptaki mağazalar; aynı VKN birleştirilebilir, farklı VKN ayrı CSV |
+| `Shop::CONTEXT_ALL` | Tüm mağazalar; her VKN grubu ayrı CSV veya ZIP içinde ayrı dosyalar |
 
 - Mağaza anahtarı `ps:shop:{id_shop}` biçimindedir.
 - `ShopStoreRepository`, `Shop::getShops()` ile liste üretir ve aktif bağlamı dikkate alır.
@@ -69,6 +69,8 @@ CSV kuralları:
 
 - Ondalık ayraç noktadır (`.`).
 - Boş ayda dosya yalnızca başlık satırından oluşur.
+- Farklı VKN veya kimliksiz mağaza satırları tek CSV’de birleştirilmez. Çoklu VKN dışa aktarımında her VKN için ayrı CSV üretilir; birden fazla dosya ZIP olarak iner.
+- `ebsis-core` yüklenemezse yönetim panelinde şu uyarı gösterilir: “Eklenti paketi eksik yüklenmiş. Lütfen tam kurulum ZIP dosyasını (ebsis-prestashop.zip) tekrar yükleyin.”
 
 KEP, ödeme yöntemi, kargo veya alan adı değişince 30 gün içinde bildirim uyarısı üretilir.
 

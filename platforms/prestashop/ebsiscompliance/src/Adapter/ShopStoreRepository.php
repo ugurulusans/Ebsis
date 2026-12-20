@@ -3,9 +3,14 @@ declare(strict_types=1);
 
 namespace Ebsis\PrestaShop\Adapter;
 
+if (!interface_exists(\Ebsis\Core\Contracts\StoreRepositoryInterface::class, false)) {
+    return;
+}
+
 use Configuration;
 use Ebsis\Core\Contracts\StoreRepositoryInterface;
 use Ebsis\Core\Models\StoreContext;
+use Ebsis\PrestaShop\Support\ShopIdentity;
 use Ebsis\PrestaShop\Support\ShopKey;
 use Shop;
 
@@ -92,9 +97,12 @@ final class ShopStoreRepository implements StoreRepositoryInterface
         $sslDomain = (string) Configuration::get('PS_SHOP_DOMAIN_SSL', null, $groupId, $shopId);
         $currencyId = (int) Configuration::get('PS_CURRENCY_DEFAULT', null, $groupId, $shopId);
         $currency = new \Currency($currencyId);
-        $countryId = (int) Configuration::get('PS_COUNTRY_DEFAULT', null, $groupId, $shopId);
-        $country = new \Country($countryId);
+        $identity = ShopIdentity::forShop($shopId);
         $langId = (int) Configuration::get('PS_LANG_DEFAULT', null, $groupId, $shopId);
+        $databaseCountry = (string) Configuration::get('EBSIS_DATABASE_COUNTRY', null, $groupId, $shopId);
+        if ($databaseCountry === '') {
+            $databaseCountry = $identity['database_country'];
+        }
 
         $storeKey = ShopKey::fromShopId($shopId);
         $role = (string) Configuration::get('EBSIS_ROLE', null, $groupId, $shopId);
@@ -108,7 +116,7 @@ final class ShopStoreRepository implements StoreRepositoryInterface
 
         return StoreContext::fromArray([
             'storeKey' => $storeKey,
-            'name' => (string) $shop->name,
+            'name' => $identity['shop_name'] !== '' ? $identity['shop_name'] : (string) $shop->name,
             'domain' => $domain !== '' ? $domain : (string) $shop->domain,
             'vknTckn' => (string) Configuration::get('EBSIS_VKN_TCKN', null, $groupId, $shopId),
             'mersis' => (string) Configuration::get('EBSIS_MERSIS', null, $groupId, $shopId),
@@ -124,8 +132,14 @@ final class ShopStoreRepository implements StoreRepositoryInterface
             'metadata' => [
                 'id_shop' => $shopId,
                 'id_shop_group' => $groupId,
-                'ssl_domain' => $sslDomain,
-                'country' => \Validate::isLoadedObject($country) ? (string) $country->iso_code : 'TR',
+                'ssl_domain' => $sslDomain !== '' ? $sslDomain : $identity['ssl_domain'],
+                'country' => $identity['database_country'] !== '' ? $identity['database_country'] : 'TR',
+                'database_country' => $databaseCountry !== '' ? strtoupper($databaseCountry) : $identity['database_country'],
+                'shop_name' => $identity['shop_name'],
+                'shop_email' => $identity['shop_email'],
+                'shop_details' => $identity['shop_details'],
+                'shop_phone' => $identity['shop_phone'],
+                'shop_address' => $identity['shop_address'],
                 'locale' => (string) \Language::getIsoById($langId),
                 'theme' => (string) $shop->theme_name,
                 'platform' => 'prestashop',

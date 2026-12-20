@@ -3,6 +3,10 @@ declare(strict_types=1);
 
 namespace Ebsis\PrestaShop\Service;
 
+if (!interface_exists(\Ebsis\Core\Contracts\StoreRepositoryInterface::class, false)) {
+    return;
+}
+
 use Carrier;
 use CMS;
 use Configuration;
@@ -27,6 +31,7 @@ use Ebsis\Core\Services\CsvValidator;
 use Ebsis\Core\Services\LegacyQrScanner;
 use Ebsis\Core\Services\TemplateRegistry;
 use Ebsis\Core\Services\Updater;
+use Ebsis\PrestaShop\Support\ShopIdentity;
 use Ebsis\PrestaShop\Support\ShopKey;
 use Module;
 use Shop;
@@ -67,9 +72,22 @@ final class ComplianceManager
     public function dashboard(): array
     {
         $storeKeys = $this->contextStoreKeys();
+        foreach ($storeKeys as $storeKey) {
+            ShopIdentity::prefillDatabaseCountry(ShopKey::toShopId($storeKey));
+        }
+
         $alerts = [];
         foreach ($storeKeys as $storeKey) {
             $alerts = array_merge($alerts, $this->pendingChangeAlerts($storeKey));
+        }
+
+        $vendorWarnings = $this->collectVendorWarnings($storeKeys);
+        $identities = [];
+        foreach ($storeKeys as $storeKey) {
+            $identities[] = array_merge(
+                ['store_key' => $storeKey],
+                ShopIdentity::forShop(ShopKey::toShopId($storeKey))
+            );
         }
 
         return [
@@ -83,39 +101,82 @@ final class ComplianceManager
             'core_available' => true,
             'qr_program_deprecated' => true,
             'etbis_public_api' => false,
+            'vkn_groups' => $this->vknGroups($storeKeys),
+            'checklist' => $this->setupChecklist($storeKeys, $alerts, $vendorWarnings),
+            'identities' => $identities,
+            'vendor_warnings' => $vendorWarnings,
+            'template_imported' => $this->hasCustomTemplate($this->currentRole(), $storeKeys[0] ?? null),
         ];
     }
 
     /**
-     * @return array{rows: list<array<string, mixed>>, csv: string, role: string, consolidated: bool, store_keys: list<string>}
+     * @return array{
+     *   rows: list<array<string, mixed>>,
+     *   csv: string,
+     *   role: string,
+     *   consolidated: bool,
+     *   store_keys: list<string>,
+     *   files: list<array<string, mixed>>,
+     *   download: string
+     * }
      */
     public function buildReport(
         string $role,
         ?string $storeKey,
         DateTimeImmutable $from,
         DateTimeImmutable $to,
-        bool $consolidated
+        bool $consolidated,
+        ?string $vknGroup = null
     ): array {
         $role = $this->normalizeRole($role);
-        $keys = $consolidated || $storeKey === null || $storeKey === ''
-            ? $this->contextStoreKeys()
-            : [$storeKey];
+        $keys = $this->resolveExportKeys($storeKey, $vknGroup);
+        $groups = $this->groupKeysByVkn($keys);
+        $files = [];
 
-        $rows = match ($role) {
-            'hs_export' => $this->buildCrossBorderRows($keys, (int) $from->format('Y'), $consolidated),
-            'ahs' => $this->buildAhsRows($keys, $from, $to),
-            'infrastructure' => $this->buildInfrastructureRows($keys, $from, $to),
-            default => $this->buildHsRows($keys, $from, $to),
-        };
+        foreach ($groups as $vkn => $groupKeys) {
+            $vkn = (string) $vkn;
+            $groupKeys = array_map('strval', $groupKeys);
+            if ($consolidated || count($groupKeys) === 1) {
+                $rows = $this->buildRowsForKeys($role, $groupKeys, $from, $to, $consolidated && count($groupKeys) > 1);
+                $csv = $this->exportCsv($role, $rows, $groupKeys[0] ?? null);
+                $files[] = [
+                    'vkn' => $vkn,
+                    'store_keys' => $groupKeys,
+                    'filename' => $this->csvFilename($role, (string) $vkn, $groupKeys),
+                    'csv' => $csv,
+                    'rows' => $rows,
+                ];
+                continue;
+            }
 
-        $csv = $this->exportCsv($role, $rows, $storeKey);
+            foreach ($groupKeys as $oneKey) {
+                $oneKey = (string) $oneKey;
+                $rows = $this->buildRowsForKeys($role, [$oneKey], $from, $to, false);
+                $csv = $this->exportCsv($role, $rows, $oneKey);
+                $files[] = [
+                    'vkn' => $vkn,
+                    'store_keys' => [$oneKey],
+                    'filename' => $this->csvFilename($role, (string) $vkn, [$oneKey]),
+                    'csv' => $csv,
+                    'rows' => $rows,
+                ];
+            }
+        }
+
+        if ($files === []) {
+            throw new \RuntimeException('No store or VKN group is available for CSV export.');
+        }
+
+        $first = $files[0];
 
         return [
-            'rows' => $rows,
-            'csv' => $csv,
+            'rows' => $first['rows'],
+            'csv' => $first['csv'],
             'role' => $role,
             'consolidated' => $consolidated,
             'store_keys' => $keys,
+            'files' => $files,
+            'download' => count($files) > 1 ? 'zip' : 'csv',
         ];
     }
 
@@ -164,6 +225,19 @@ final class ComplianceManager
             'errors' => $this->stringifyIssues($result['errors'] ?? []),
             'warnings' => $this->stringifyIssues($result['warnings'] ?? []),
         ];
+    }
+
+    public function importCustomTemplate(string $role, string $sampleCsv, ?string $storeKey = null): TemplateDefinition
+    {
+        $role = $this->normalizeRole($role);
+        $templateId = $this->templateIdForRole($role);
+        if ($templateId === null) {
+            throw new \InvalidArgumentException('This role has no e-Devlet CSV template to import.');
+        }
+
+        $scope = ($storeKey !== null && $storeKey !== '') ? $storeKey : ShopKey::GLOBAL_SCOPE;
+
+        return $this->templateRegistry()->importCustomCsvHeader($templateId, $sampleCsv, $scope);
     }
 
     /**
@@ -254,6 +328,17 @@ final class ComplianceManager
         $shopId = ShopKey::toShopId($storeKey);
         $scope = ShopKey::scopeFromShopId($shopId);
         $idLang = (int) Configuration::get('PS_LANG_DEFAULT');
+        ShopIdentity::prefillDatabaseCountry($shopId);
+        $identity = ShopIdentity::forShop($shopId);
+        $databaseCountry = (string) Configuration::get(
+            'EBSIS_DATABASE_COUNTRY',
+            null,
+            $scope['id_shop_group'],
+            $scope['id_shop']
+        );
+        if ($databaseCountry === '') {
+            $databaseCountry = $identity['database_country'];
+        }
 
         $payments = [];
         $carriers = [];
@@ -289,10 +374,15 @@ final class ComplianceManager
             $mobileApps = [];
         }
 
+        $domain = strtolower(trim((string) Configuration::get('PS_SHOP_DOMAIN', null, $scope['id_shop_group'], $scope['id_shop'])));
+        if ($domain === '') {
+            $domain = strtolower(trim($identity['domain']));
+        }
+
         return new ConfigSnapshot(
             storeKey: $storeKey,
             capturedAt: new DateTimeImmutable('now'),
-            domain: strtolower(trim((string) Configuration::get('PS_SHOP_DOMAIN', null, $scope['id_shop_group'], $scope['id_shop']))),
+            domain: $domain,
             vknTckn: (string) $this->config->get($storeKey, 'vkn_tckn', ''),
             mersis: (string) $this->config->get($storeKey, 'mersis', ''),
             kep: (string) $this->config->get($storeKey, 'kep', ''),
@@ -304,7 +394,15 @@ final class ComplianceManager
             extra: [
                 'id_shop' => $scope['id_shop'],
                 'id_shop_group' => $scope['id_shop_group'],
+                'database_country' => strtoupper($databaseCountry),
+                'shop_name' => $identity['shop_name'],
+                'shop_email' => $identity['shop_email'],
+                'shop_details' => $identity['shop_details'],
+                'shop_phone' => $identity['shop_phone'],
+                'shop_address' => $identity['shop_address'],
+                'ssl_domain' => $identity['ssl_domain'],
             ],
+            databaseCountry: $databaseCountry !== '' ? strtoupper($databaseCountry) : null,
         );
     }
 
@@ -333,14 +431,69 @@ final class ComplianceManager
      * @param list<string> $storeKeys
      * @return list<array<string, mixed>>
      */
+    public function vknGroups(array $storeKeys): array
+    {
+        $groups = [];
+        foreach ($this->groupKeysByVkn($storeKeys) as $vkn => $keys) {
+            $vkn = (string) $vkn;
+            $keys = array_map('strval', $keys);
+            $names = [];
+            $missing = str_starts_with((string) $vkn, 'UNASSIGNED:');
+            foreach ($keys as $key) {
+                $key = (string) $key;
+                $store = $this->stores->getStore($key);
+                $names[] = $store instanceof StoreContext ? $store->name : $key;
+            }
+            $groups[] = [
+                'vkn' => $missing ? '' : (string) $vkn,
+                'group_key' => (string) $vkn,
+                'missing_vkn' => $missing,
+                'store_keys' => $keys,
+                'store_names' => $names,
+                'store_count' => count($keys),
+            ];
+        }
+
+        return $groups;
+    }
+
+    /**
+     * @param list<string> $keys
+     * @return list<array<string, mixed>>
+     */
+    private function buildRowsForKeys(
+        string $role,
+        array $keys,
+        DateTimeImmutable $from,
+        DateTimeImmutable $to,
+        bool $consolidated
+    ): array {
+        return match ($role) {
+            'hs_export' => $this->buildCrossBorderRows($keys, (int) $from->format('Y'), $consolidated),
+            'ahs' => $this->buildAhsRows($keys, $from, $to),
+            'infrastructure' => $this->buildInfrastructureRows($keys, $from, $to),
+            default => $this->buildHsRows($keys, $from, $to),
+        };
+    }
+
+    /**
+     * @param list<string> $storeKeys
+     * @return list<array<string, mixed>>
+     */
     private function buildCrossBorderRows(array $storeKeys, int $year, bool $consolidated): array
     {
         $stores = $this->loadStores($storeKeys);
+        $this->assertSingleVkn($stores);
         $builder = new CrossBorderReportBuilder($this->orders, $this->rates);
-        $rows = [];
 
-        if ($consolidated) {
-            foreach ($builder->buildConsolidatedByVkn($stores, $year) as $vknRows) {
+        if ($consolidated && count($stores) > 1) {
+            $byVkn = $builder->buildConsolidatedByVkn($stores, $year);
+            if (count($byVkn) !== 1) {
+                throw new \RuntimeException('Different VKN values cannot share one CSV file.');
+            }
+            $rows = [];
+            foreach ($byVkn as $vknKey => $vknRows) {
+                $vknKey = (string) $vknKey;
                 foreach ($builder->toTemplateRows($vknRows) as $row) {
                     $rows[] = $row;
                 }
@@ -353,13 +506,7 @@ final class ComplianceManager
             return $builder->toTemplateRows($builder->buildForStore($stores[0], $year));
         }
 
-        foreach ($builder->buildPerStore($stores, $year) as $storeRows) {
-            foreach ($builder->toTemplateRows($storeRows) as $row) {
-                $rows[] = $row;
-            }
-        }
-
-        return $rows;
+        throw new \RuntimeException('Select one store, or consolidate only stores that share the same VKN.');
     }
 
     /**
@@ -368,6 +515,7 @@ final class ComplianceManager
      */
     private function buildAhsRows(array $storeKeys, DateTimeImmutable $from, DateTimeImmutable $to): array
     {
+        $this->assertSingleVkn($this->loadStores($storeKeys));
         $rows = [];
         foreach ($storeKeys as $storeKey) {
             foreach ($this->vendors->getVendors($storeKey, $from, $to) as $vendor) {
@@ -384,6 +532,7 @@ final class ComplianceManager
      */
     private function buildInfrastructureRows(array $storeKeys, DateTimeImmutable $from, DateTimeImmutable $to): array
     {
+        $this->assertSingleVkn($this->loadStores($storeKeys));
         $rows = [];
         foreach ($storeKeys as $storeKey) {
             $store = $this->stores->getStore($storeKey);
@@ -406,6 +555,7 @@ final class ComplianceManager
      */
     private function buildHsRows(array $storeKeys, DateTimeImmutable $from, DateTimeImmutable $to): array
     {
+        $this->assertSingleVkn($this->loadStores($storeKeys));
         $rows = [];
         foreach ($storeKeys as $storeKey) {
             $count = 0;
@@ -429,20 +579,244 @@ final class ComplianceManager
         return $rows;
     }
 
+    /**
+     * @return list<string>
+     */
+    private function resolveExportKeys(?string $storeKey, ?string $vknGroup): array
+    {
+        $keys = $this->contextStoreKeys();
+        if ($storeKey !== null && $storeKey !== '') {
+            if (!in_array($storeKey, $keys, true)) {
+                throw new \InvalidArgumentException('Selected store is outside the current multistore context.');
+            }
+            $keys = [$storeKey];
+        }
+
+        if ($vknGroup !== null && $vknGroup !== '') {
+            $filtered = [];
+            foreach ($keys as $key) {
+                if ($this->vknKeyForStore($key) === $vknGroup) {
+                    $filtered[] = $key;
+                }
+            }
+            if ($filtered === []) {
+                throw new \InvalidArgumentException('Selected VKN group has no store in the current context.');
+            }
+            $keys = $filtered;
+        }
+
+        return $keys;
+    }
+
+    /**
+     * @param list<string> $keys
+     * @return array<string, list<string>>
+     */
+    private function groupKeysByVkn(array $keys): array
+    {
+        $groups = [];
+        foreach ($keys as $key) {
+            $key = (string) $key;
+            $vkn = (string) $this->vknKeyForStore($key);
+            $groups[$vkn][] = $key;
+        }
+        ksort($groups);
+
+        $normalized = [];
+        foreach ($groups as $vkn => $groupKeys) {
+            $normalized[(string) $vkn] = array_map('strval', $groupKeys);
+        }
+
+        return $normalized;
+    }
+
+    private function vknKeyForStore(string $storeKey): string
+    {
+        $storeKey = (string) $storeKey;
+        $store = $this->stores->getStore($storeKey);
+        $vkn = $store instanceof StoreContext ? trim((string) $store->vknTckn) : '';
+
+        return (string) ($vkn !== '' ? $vkn : ('UNASSIGNED:' . $storeKey));
+    }
+
+    /**
+     * @param list<StoreContext> $stores
+     */
+    private function assertSingleVkn(array $stores): void
+    {
+        $seen = [];
+        foreach ($stores as $store) {
+            $vkn = trim((string) $store->vknTckn);
+            $key = (string) ($vkn !== '' ? $vkn : ('UNASSIGNED:' . (string) $store->storeKey));
+            $seen[$key] = true;
+        }
+        if (count($seen) > 1) {
+            throw new \RuntimeException('Different VKN values cannot share one CSV file.');
+        }
+    }
+
+    /**
+     * @param list<string> $storeKeys
+     */
+    private function csvFilename(string $role, string $vkn, array $storeKeys): string
+    {
+        $vkn = (string) $vkn;
+        $storeKeys = array_map('strval', $storeKeys);
+        $safeVkn = preg_replace('/[^A-Za-z0-9_-]+/', '-', $vkn) ?: 'vkn';
+        $safeStore = preg_replace('/[^A-Za-z0-9_-]+/', '-', implode('-', $storeKeys)) ?: 'store';
+
+        return 'etbis-' . $role . '-vkn-' . $safeVkn . '-' . $safeStore . '-' . date('Ymd') . '.csv';
+    }
+
+    /**
+     * @param list<string> $storeKeys
+     * @param list<array<string, mixed>> $alerts
+     * @param list<array<string, string>> $vendorWarnings
+     * @return list<array<string, string>>
+     */
+    private function setupChecklist(array $storeKeys, array $alerts, array $vendorWarnings): array
+    {
+        $identityOk = true;
+        $identityPartial = false;
+        foreach ($storeKeys as $storeKey) {
+            $store = $this->stores->getStore($storeKey);
+            $vkn = $store instanceof StoreContext ? trim($store->vknTckn) : '';
+            $kep = $store instanceof StoreContext ? trim($store->kep) : '';
+            if ($vkn === '' || $kep === '') {
+                $identityOk = false;
+            }
+            if ($vkn !== '' || $kep !== '') {
+                $identityPartial = true;
+            }
+        }
+        if ($storeKeys === []) {
+            $identityOk = false;
+        }
+
+        $role = $this->currentRole();
+        $templateImported = $this->hasCustomTemplate($role, $storeKeys[0] ?? null);
+        $needsTemplate = $this->templateIdForRole($role) !== null;
+
+        $step1 = [
+            'icon' => '✅',
+            'status' => 'ok',
+            'title' => '1. Adım: Tam kurulum paketini yükleyin',
+            'detail' => 'EBSİS çekirdek paketi yüklü.',
+        ];
+
+        if ($identityOk) {
+            $step2 = [
+                'icon' => '✅',
+                'status' => 'ok',
+                'title' => '2. Adım: Mağaza kimliğini doğrulayın',
+                'detail' => 'Geçerli mağazalarda VKN/TCKN ve KEP dolu.',
+            ];
+        } elseif ($identityPartial) {
+            $step2 = [
+                'icon' => '⚠️',
+                'status' => 'warn',
+                'title' => '2. Adım: Mağaza kimliğini doğrulayın',
+                'detail' => 'Bazı mağazalarda VKN/TCKN veya KEP eksik. Modül ayarlarını tamamlayın.',
+            ];
+        } else {
+            $step2 = [
+                'icon' => '❌',
+                'status' => 'fail',
+                'title' => '2. Adım: Mağaza kimliğini doğrulayın',
+                'detail' => 'VKN/TCKN ve KEP boş. Modül ayarlarından doldurun.',
+            ];
+        }
+
+        if ($needsTemplate && !$templateImported) {
+            $step3 = [
+                'icon' => '⚠️',
+                'status' => 'warn',
+                'title' => '3. Adım: e-Devlet boş CSV şablonunu yükleyin',
+                'detail' => 'Sütun başlıklarının eşleşmesi için e-Devlet’ten indirdiğiniz boş CSV şablonunu yükleyin.',
+            ];
+        } elseif ($vendorWarnings !== []) {
+            $step3 = [
+                'icon' => '⚠️',
+                'status' => 'warn',
+                'title' => '3. Adım: e-Devlet boş CSV şablonunu yükleyin',
+                'detail' => 'Satıcı satırlarında tutar veya adet eksik. Dışa aktarmadan önce düzeltin.',
+            ];
+        } elseif ($alerts !== []) {
+            $step3 = [
+                'icon' => '⚠️',
+                'status' => 'warn',
+                'title' => '3. Adım: e-Devlet boş CSV şablonunu yükleyin',
+                'detail' => 'Açık bir 30 günlük değişiklik uyarısı var. ETBİS’e bildirin, ardından CSV’yi dışa aktarın.',
+            ];
+        } else {
+            $step3 = [
+                'icon' => '✅',
+                'status' => 'ok',
+                'title' => '3. Adım: e-Devlet boş CSV şablonunu yükleyin',
+                'detail' => $templateImported
+                    ? 'e-Devlet CSV şablonu yüklendi. CSV’yi dışa aktarıp e-Devlet’e yükleyin.'
+                    : 'CSV’yi dışa aktarıp e-Devlet’e yükleyin. Açık bir ETBİS API’si yoktur.',
+            ];
+        }
+
+        return [$step1, $step2, $step3];
+    }
+
+    /**
+     * @param list<string> $storeKeys
+     * @return list<array<string, string>>
+     */
+    private function collectVendorWarnings(array $storeKeys): array
+    {
+        $from = new DateTimeImmutable(date('Y-m-01 00:00:00'));
+        $to = new DateTimeImmutable(date('Y-m-t 23:59:59'));
+        $warnings = [];
+        foreach ($storeKeys as $storeKey) {
+            $this->vendors->getVendors($storeKey, $from, $to);
+            if (method_exists($this->vendors, 'getWarnings')) {
+                foreach ($this->vendors->getWarnings() as $warning) {
+                    $warnings[] = $warning;
+                }
+            }
+        }
+
+        return $warnings;
+    }
+
+    private function hasCustomTemplate(string $role, ?string $storeKey): bool
+    {
+        $templateId = $this->templateIdForRole($this->normalizeRole($role));
+        if ($templateId === null) {
+            return false;
+        }
+
+        try {
+            $template = $this->templateRegistry()->get($templateId, $storeKey);
+
+            return $template->isCustomOverride;
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
     private function templateForRole(string $role, ?string $storeKey = null): ?TemplateDefinition
     {
-        $templateId = match ($role) {
-            'hs_export' => 'cross_border_annual',
-            'ahs' => 'ahs_monthly_vendors',
-            'infrastructure' => 'infrastructure_monthly',
-            default => null,
-        };
-
+        $templateId = $this->templateIdForRole($role);
         if ($templateId === null) {
             return null;
         }
 
         return $this->templateRegistry()->get($templateId, $storeKey);
+    }
+
+    private function templateIdForRole(string $role): ?string
+    {
+        return match ($role) {
+            'hs_export' => 'cross_border_annual',
+            'ahs' => 'ahs_monthly_vendors',
+            'infrastructure' => 'infrastructure_monthly',
+            default => null,
+        };
     }
 
     private function templateRegistry(): TemplateRegistry

@@ -24,18 +24,20 @@ use Ebsis\OpenCart3\Bootstrap;
 /**
  * OpenCart 3.x Admin Controller for EBSIS ETBIS Compliance.
  *
- * Key regulatory guarantees:
+ * Key guarantees:
+ * - Zero fatal error if `ebsis-core` is missing: displays a clear Turkish reinstall notice in admin UI.
  * - No fake ETBIS submission API; e-Devlet portal & CSV upload workflow only.
  * - No ETBIS QR code generator (discontinued Aug/Sep 2025); integrates LegacyQrScanner instead.
  * - Full multistore isolation via `store_id`.
- * - 30-day change notification tracking on KEP, domain, payment, cargo, and company changes.
- * - Dot (.) decimal separator CSV export with single header row when a period has no rows.
+ * - Preserves custom CSV delimiter (`;`, `,`, etc.) and supports e-Devlet empty CSV template header import.
+ * - 30-day change notification tracking on KEP, domain, payment, cargo, database country, infrastructure, mobile apps, and company info.
  */
 class ControllerExtensionModuleEbsisCompliance extends Controller
 {
     private const MODULE_CODE = 'module_ebsis_compliance';
     private const EVENT_CODE_SETTINGS = 'ebsis_compliance_setting_watch';
     private const SUPPORTED_ROLES = ['hs', 'hs_export', 'ahs', 'infrastructure'];
+    private const ALLOWED_TEMPLATE_IDS = ['cross_border_annual', 'ahs_monthly_vendors', 'infrastructure_monthly'];
 
     /** @var array<string, string> */
     private array $error = [];
@@ -87,8 +89,7 @@ class ControllerExtensionModuleEbsisCompliance extends Controller
                 : implode('; ', $result['errors']);
         }
 
-        $this->response->addHeader('Content-Type: application/json');
-        $this->response->setOutput((string) json_encode($json, JSON_UNESCAPED_UNICODE));
+        $this->outputJson($json);
     }
 
     public function index(): void
@@ -102,6 +103,72 @@ class ControllerExtensionModuleEbsisCompliance extends Controller
             ? max(0, (int) $this->request->get['store_id'])
             : (isset($this->request->post['store_id']) ? max(0, (int) $this->request->post['store_id']) : 0);
         $storeKey = (string) $storeId;
+        $userToken = (string) ($this->session->data['user_token'] ?? '');
+
+        $data = [
+            'heading_title' => $this->language->get('heading_title'),
+            'user_token' => $userToken,
+            'store_id' => $storeId,
+            'core_available' => Bootstrap::isCoreAvailable(),
+            'core_error' => Bootstrap::getCoreLoadError() ?: $this->language->get('text_core_missing_body'),
+            'core_diagnostics' => Bootstrap::getCoreLoadDiagnostics(),
+            'core_version' => Bootstrap::getCoreVersion(),
+            'module_version' => Bootstrap::MODULE_VERSION,
+            'platform_version' => defined('VERSION') ? (string) VERSION : '3.0.x',
+            'php_version' => PHP_VERSION,
+            'error_warning' => $this->error['warning'] ?? '',
+            'success' => $this->session->data['success'] ?? '',
+            'breadcrumbs' => [
+                [
+                    'text' => $this->language->get('text_home'),
+                    'href' => $this->url->link('common/dashboard', 'user_token=' . $userToken, true),
+                ],
+                [
+                    'text' => $this->language->get('text_extension'),
+                    'href' => $this->url->link('marketplace/extension', 'user_token=' . $userToken . '&type=module', true),
+                ],
+                [
+                    'text' => $this->language->get('heading_title'),
+                    'href' => $this->url->link('extension/module/ebsis_compliance', 'user_token=' . $userToken . '&store_id=' . $storeId, true),
+                ],
+            ],
+            'action' => $this->url->link('extension/module/ebsis_compliance', 'user_token=' . $userToken . '&store_id=' . $storeId, true),
+            'cancel' => $this->url->link('marketplace/extension', 'user_token=' . $userToken . '&type=module', true),
+            'store_switch_base_url' => $this->url->link('extension/module/ebsis_compliance', 'user_token=' . $userToken, true),
+        ];
+        unset($this->session->data['success']);
+
+        // Guard: NEVER instantiate core-contract adapters when ebsis-core is missing (prevents PHP Fatal Error).
+        if (!Bootstrap::isCoreAvailable()) {
+            $data['stores'] = [];
+            $data['settings'] = [];
+            $data['roles'] = [];
+            $data['order_statuses'] = [];
+            $data['change_events'] = [];
+            $data['pending_alert_count'] = 0;
+            $data['snapshots'] = [];
+            $data['archives'] = [];
+            $data['pending_migrations'] = [];
+            $data['migration_history'] = [];
+            $data['calendar_items'] = [];
+            $data['custom_templates'] = [];
+            $data['compliance_checklist'] = [];
+            $data['report_year'] = (int) date('Y') - 1;
+            $data['report_month'] = date('Y-m', strtotime('first day of last month'));
+            $data['url_generate_report'] = '';
+            $data['url_download_csv'] = '';
+            $data['url_acknowledge_alert'] = '';
+            $data['url_scan_legacy_qr'] = '';
+            $data['url_check_update'] = '';
+            $data['url_upgrade'] = '';
+            $data['url_import_template'] = '';
+            $data['header'] = $this->load->controller('common/header');
+            $data['column_left'] = $this->load->controller('common/column_left');
+            $data['footer'] = $this->load->controller('common/footer');
+
+            $this->response->setOutput($this->load->view('extension/module/ebsis_compliance', $data));
+            return;
+        }
 
         $configStorage = new OpenCart3ConfigStorage($this->db, DB_PREFIX);
         $storeRepo = new OpenCart3StoreRepository($this->db, $this->config, DB_PREFIX);
@@ -112,7 +179,7 @@ class ControllerExtensionModuleEbsisCompliance extends Controller
             $this->response->redirect(
                 $this->url->link(
                     'extension/module/ebsis_compliance',
-                    'user_token=' . $this->session->data['user_token'] . '&store_id=' . $storeId,
+                    'user_token=' . $userToken . '&store_id=' . $storeId,
                     true
                 )
             );
@@ -120,12 +187,7 @@ class ControllerExtensionModuleEbsisCompliance extends Controller
         }
 
         $settings = $this->loadEffectiveSettings($storeKey, $configStorage);
-        $userToken = (string) $this->session->data['user_token'];
 
-        $data = [];
-        $data['heading_title'] = $this->language->get('heading_title');
-        $data['user_token'] = $userToken;
-        $data['store_id'] = $storeId;
         $data['stores'] = $storeRepo->getStoresAsArray();
         $data['settings'] = $settings;
         $data['roles'] = [
@@ -135,42 +197,13 @@ class ControllerExtensionModuleEbsisCompliance extends Controller
             'infrastructure' => $this->language->get('role_infrastructure'),
         ];
 
-        $data['core_available'] = Bootstrap::isCoreAvailable();
-        $data['core_error'] = Bootstrap::getCoreLoadError();
-        $data['core_version'] = Bootstrap::getCoreVersion();
-        $data['module_version'] = Bootstrap::MODULE_VERSION;
-        $data['platform_version'] = defined('VERSION') ? (string) VERSION : '3.0.x';
-        $data['php_version'] = PHP_VERSION;
-
-        $data['error_warning'] = $this->error['warning'] ?? '';
-        $data['success'] = $this->session->data['success'] ?? '';
-        unset($this->session->data['success']);
-
-        $data['breadcrumbs'] = [
-            [
-                'text' => $this->language->get('text_home'),
-                'href' => $this->url->link('common/dashboard', 'user_token=' . $userToken, true),
-            ],
-            [
-                'text' => $this->language->get('text_extension'),
-                'href' => $this->url->link('marketplace/extension', 'user_token=' . $userToken . '&type=module', true),
-            ],
-            [
-                'text' => $this->language->get('heading_title'),
-                'href' => $this->url->link('extension/module/ebsis_compliance', 'user_token=' . $userToken . '&store_id=' . $storeId, true),
-            ],
-        ];
-
-        $data['action'] = $this->url->link('extension/module/ebsis_compliance', 'user_token=' . $userToken . '&store_id=' . $storeId, true);
-        $data['cancel'] = $this->url->link('marketplace/extension', 'user_token=' . $userToken . '&type=module', true);
-        $data['store_switch_base_url'] = $this->url->link('extension/module/ebsis_compliance', 'user_token=' . $userToken, true);
-
         $data['url_generate_report'] = str_replace('&amp;', '&', $this->url->link('extension/module/ebsis_compliance/generateReport', 'user_token=' . $userToken . '&store_id=' . $storeId, true));
         $data['url_download_csv'] = str_replace('&amp;', '&', $this->url->link('extension/module/ebsis_compliance/downloadCsv', 'user_token=' . $userToken . '&store_id=' . $storeId, true));
         $data['url_acknowledge_alert'] = str_replace('&amp;', '&', $this->url->link('extension/module/ebsis_compliance/acknowledgeAlert', 'user_token=' . $userToken . '&store_id=' . $storeId, true));
         $data['url_scan_legacy_qr'] = str_replace('&amp;', '&', $this->url->link('extension/module/ebsis_compliance/scanLegacyQr', 'user_token=' . $userToken . '&store_id=' . $storeId, true));
         $data['url_check_update'] = str_replace('&amp;', '&', $this->url->link('extension/module/ebsis_compliance/checkUpdate', 'user_token=' . $userToken . '&store_id=' . $storeId, true));
         $data['url_upgrade'] = str_replace('&amp;', '&', $this->url->link('extension/module/ebsis_compliance/upgrade', 'user_token=' . $userToken . '&store_id=' . $storeId, true));
+        $data['url_import_template'] = str_replace('&amp;', '&', $this->url->link('extension/module/ebsis_compliance/importCustomCsvHeader', 'user_token=' . $userToken . '&store_id=' . $storeId, true));
 
         $data['order_statuses'] = $this->model_extension_module_ebsis_compliance->getOrderStatuses();
         $data['change_events'] = $this->model_extension_module_ebsis_compliance->getChangeEvents($storeId);
@@ -183,6 +216,8 @@ class ControllerExtensionModuleEbsisCompliance extends Controller
         $data['pending_migrations'] = $this->model_extension_module_ebsis_compliance->getPendingMigrations(0);
         $data['migration_history'] = $this->model_extension_module_ebsis_compliance->getMigrationHistory(0);
         $data['calendar_items'] = $this->buildComplianceCalendarItems((string) $settings['role']);
+        $data['custom_templates'] = $this->loadTemplateSummaries($storeKey, $configStorage);
+        $data['compliance_checklist'] = $this->buildComplianceChecklist($settings, $data['pending_alert_count'], count($data['snapshots']));
         $data['report_year'] = (int) date('Y') - 1;
         $data['report_month'] = date('Y-m', strtotime('first day of last month'));
 
@@ -194,18 +229,21 @@ class ControllerExtensionModuleEbsisCompliance extends Controller
     }
 
     /**
-     * Generates and validates an ETBIS CSV report (Annual Cross-Border E-Export or Monthly AHS/Infrastructure)
-     * and saves it into `{DB_PREFIX}ebsis_archive`.
+     * Generates and validates an ETBIS CSV report and archives it into `{DB_PREFIX}ebsis_archive`.
+     * Requires `modify` permission because it writes to the compliance archive table.
      */
     public function generateReport(): void
     {
         $this->load->language('extension/module/ebsis_compliance');
         $this->load->model('extension/module/ebsis_compliance');
 
-        $json = [];
+        if (!Bootstrap::isCoreAvailable()) {
+            $this->outputJson(['error' => Bootstrap::getCoreLoadError() ?: $this->language->get('text_core_missing_body')]);
+            return;
+        }
+
         if (!$this->user->hasPermission('modify', 'extension/module/ebsis_compliance')) {
-            $json['error'] = $this->language->get('error_permission');
-            $this->outputJson($json);
+            $this->outputJson(['error' => $this->language->get('error_permission')]);
             return;
         }
 
@@ -220,7 +258,7 @@ class ControllerExtensionModuleEbsisCompliance extends Controller
             $overrides = $this->parseRateOverrides((string) $configStorage->get($storeKey, 'exchange_rate_overrides', ''));
             $exchangeProvider = new OpenCart3ExchangeRateProvider($this->db, DB_PREFIX, $overrides);
             $orderProvider = new OpenCart3OrderProvider($this->db, $this->config, DB_PREFIX, $exchangeProvider, $configStorage);
-            $vendorProvider = new OpenCart3VendorProvider($this->db, DB_PREFIX, $configStorage);
+            $vendorProvider = new OpenCart3VendorProvider($this->db, DB_PREFIX, $configStorage, $exchangeProvider, $this->config);
 
             if ($reportType === 'hs_export_annual') {
                 $from = new \DateTimeImmutable(sprintf('%04d-01-01 00:00:00', $year));
@@ -228,20 +266,41 @@ class ControllerExtensionModuleEbsisCompliance extends Controller
                 $periodLabel = (string) $year;
                 $filename = sprintf('etbis-e-ihracat-store%d-%04d.csv', $storeId, $year);
 
-                [$headers, $rows] = $this->buildCrossBorderMatrix($storeKey, $from, $to, $orderProvider, $exchangeProvider);
+                [$headers, $rows, $delimiter, $includeBom, $templateId] = $this->buildCrossBorderMatrix(
+                    $storeKey,
+                    $from,
+                    $to,
+                    $orderProvider,
+                    $exchangeProvider,
+                    $configStorage
+                );
             } elseif ($reportType === 'ahs_monthly') {
                 [$from, $to, $periodLabel] = $this->resolveMonthBounds($month);
                 $filename = sprintf('etbis-ahs-store%d-%s.csv', $storeId, $periodLabel);
-                [$headers, $rows] = $this->buildAhsMonthlyRows($storeKey, $from, $to, $vendorProvider);
+                [$headers, $rows, $delimiter, $includeBom, $templateId] = $this->buildAhsMonthlyRows(
+                    $storeKey,
+                    $from,
+                    $to,
+                    $vendorProvider,
+                    $configStorage
+                );
             } else {
                 [$from, $to, $periodLabel] = $this->resolveMonthBounds($month);
                 $filename = sprintf('etbis-altyapi-store%d-%s.csv', $storeId, $periodLabel);
-                [$headers, $rows] = $this->buildInfrastructureMonthlyRows($storeId, $periodLabel, $configStorage);
+                [$headers, $rows, $delimiter, $includeBom, $templateId] = $this->buildInfrastructureMonthlyRows(
+                    $storeId,
+                    $periodLabel,
+                    $configStorage
+                );
             }
 
-            // Export CSV (dot decimal separator, single header row when empty)
-            $csvContent = $this->exportToCsv($headers, $rows);
-            $validation = $this->validateCsvContent($csvContent, $headers);
+            // Export CSV preserving the active template's custom delimiter (`,` or `;`) & BOM setting
+            $csvContent = $this->exportToCsv($headers, $rows, $delimiter, $includeBom);
+            $validation = $this->validateCsvContent($csvContent, $headers, $delimiter, $templateId, $storeKey, $configStorage);
+            $dataWarnings = array_values(array_unique(array_merge(
+                $orderProvider->getWarnings(),
+                $vendorProvider->getWarnings()
+            )));
 
             $archiveId = $this->model_extension_module_ebsis_compliance->saveArchive($storeId, [
                 'report_type' => $reportType,
@@ -250,18 +309,20 @@ class ControllerExtensionModuleEbsisCompliance extends Controller
                 'row_count' => count($rows),
                 'csv_content' => $csvContent,
                 'validation_status' => $validation['valid'] ? 'valid' : 'invalid',
-                'validation_notes' => implode('; ', $validation['errors']),
+                'validation_notes' => implode('; ', array_merge($validation['errors'], $dataWarnings)),
             ]);
 
-            $json = [
+            $this->outputJson([
                 'success' => true,
                 'archive_id' => $archiveId,
                 'filename' => $filename,
                 'period_label' => $periodLabel,
+                'delimiter' => $delimiter,
                 'row_count' => count($rows),
                 'headers' => $headers,
                 'preview_rows' => array_slice($rows, 0, 25),
                 'validation' => $validation,
+                'warnings' => $dataWarnings,
                 'empty_period_notice' => count($rows) === 0 ? $this->language->get('text_empty_period_csv') : '',
                 'download_url' => str_replace(
                     '&amp;',
@@ -272,12 +333,124 @@ class ControllerExtensionModuleEbsisCompliance extends Controller
                         true
                     )
                 ),
-            ];
+            ]);
         } catch (\Throwable $e) {
-            $json['error'] = $e->getMessage();
+            $this->outputJson(['error' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Imports a user-supplied empty e-Devlet CSV header file/snippet into TemplateRegistry
+     * (or resets to the built-in template) with automatic delimiter detection and column mapping.
+     */
+    public function importCustomCsvHeader(): void
+    {
+        $this->load->language('extension/module/ebsis_compliance');
+
+        if (!Bootstrap::isCoreAvailable()) {
+            $this->outputJson(['error' => Bootstrap::getCoreLoadError() ?: $this->language->get('text_core_missing_body')]);
+            return;
         }
 
-        $this->outputJson($json);
+        if (!$this->user->hasPermission('modify', 'extension/module/ebsis_compliance')) {
+            $this->outputJson(['error' => $this->language->get('error_permission')]);
+            return;
+        }
+
+        $storeId = isset($this->request->get['store_id']) ? max(0, (int) $this->request->get['store_id']) : 0;
+        $templateId = trim((string) ($this->request->post['template_id'] ?? ''));
+        if (!in_array($templateId, self::ALLOWED_TEMPLATE_IDS, true)) {
+            $this->outputJson(['error' => $this->language->get('error_invalid_template')]);
+            return;
+        }
+
+        $scope = (string) ($this->request->post['scope'] ?? 'store');
+        $scopeKey = $scope === 'global' ? null : (string) $storeId;
+        $mode = (string) ($this->request->post['action_mode'] ?? 'import');
+
+        try {
+            $configStorage = new OpenCart3ConfigStorage($this->db, DB_PREFIX);
+            $registry = new TemplateRegistry(null, $configStorage);
+
+            if ($mode === 'clear') {
+                $registry->clearCustomOverride($templateId, $scopeKey);
+                $reset = $registry->get($templateId, (string) $storeId);
+                $this->outputJson([
+                    'success' => true,
+                    'message' => $this->language->get('text_template_reset_success'),
+                    'template_id' => $reset->templateId,
+                    'schema_version' => $reset->schemaVersion,
+                    'delimiter' => $reset->delimiter,
+                    'headers' => $reset->getHeaders(),
+                    'is_custom_override' => $reset->isCustomOverride,
+                ]);
+                return;
+            }
+
+            $sampleCsv = '';
+            $uploaded = $this->request->files['template_file'] ?? ($_FILES['template_file'] ?? null);
+            if (is_array($uploaded) && !empty($uploaded['tmp_name']) && (int) ($uploaded['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK) {
+                $ext = strtolower(pathinfo((string) ($uploaded['name'] ?? ''), PATHINFO_EXTENSION));
+                if ($ext !== 'csv') {
+                    $this->outputJson(['error' => $this->language->get('error_template_csv_only')]);
+                    return;
+                }
+                if ((int) ($uploaded['size'] ?? 0) > 524288) {
+                    $this->outputJson(['error' => $this->language->get('error_template_too_large')]);
+                    return;
+                }
+                $sampleCsv = (string) file_get_contents((string) $uploaded['tmp_name']);
+            } else {
+                $sampleCsv = trim((string) ($this->request->post['sample_csv'] ?? ''));
+            }
+
+            if ($sampleCsv === '') {
+                $this->outputJson(['error' => $this->language->get('error_template_empty')]);
+                return;
+            }
+
+            $columnKeyOverrides = [];
+            $rawOverrides = $this->request->post['column_key_overrides'] ?? '';
+            if (is_string($rawOverrides) && trim($rawOverrides) !== '') {
+                $decoded = json_decode($rawOverrides, true);
+                if (is_array($decoded)) {
+                    foreach ($decoded as $idx => $key) {
+                        $trimmedKey = trim((string) $key);
+                        if ($trimmedKey !== '') {
+                            $columnKeyOverrides[(int) $idx] = $trimmedKey;
+                        }
+                    }
+                }
+            } elseif (is_array($rawOverrides)) {
+                foreach ($rawOverrides as $idx => $key) {
+                    $trimmedKey = trim((string) $key);
+                    if ($trimmedKey !== '') {
+                        $columnKeyOverrides[(int) $idx] = $trimmedKey;
+                    }
+                }
+            }
+
+            $definition = $registry->importCustomCsvHeader(
+                $templateId,
+                $sampleCsv,
+                $scopeKey,
+                null,
+                $columnKeyOverrides
+            );
+
+            $this->outputJson([
+                'success' => true,
+                'message' => $this->language->get('text_template_import_success'),
+                'template_id' => $definition->templateId,
+                'schema_version' => $definition->schemaVersion,
+                'delimiter' => $definition->delimiter,
+                'headers' => $definition->getHeaders(),
+                'columns' => $definition->columns,
+                'is_custom_override' => $definition->isCustomOverride,
+            ]);
+        } catch (\Throwable $e) {
+            $this->outputJson(['error' => $e->getMessage()]);
+        }
     }
 
     public function downloadCsv(): void
@@ -362,11 +535,16 @@ class ControllerExtensionModuleEbsisCompliance extends Controller
     }
 
     /**
-     * Checks remote HTTPS update manifest via UpdateFeedClientInterface & Updater.
+     * Checks remote HTTPS update manifest via UpdateFeedClientInterface & Updater (single HTTP fetch).
      */
     public function checkUpdate(): void
     {
         $this->load->language('extension/module/ebsis_compliance');
+
+        if (!Bootstrap::isCoreAvailable()) {
+            $this->outputJson(['error' => Bootstrap::getCoreLoadError() ?: $this->language->get('text_core_missing_body')]);
+            return;
+        }
 
         if (!$this->user->hasPermission('access', 'extension/module/ebsis_compliance')) {
             $this->outputJson(['error' => $this->language->get('error_permission')]);
@@ -441,7 +619,6 @@ class ControllerExtensionModuleEbsisCompliance extends Controller
 
     /**
      * OpenCart 3.x Event hook: `admin/model/setting/setting/editSetting/after`.
-     * Watches changes to store config, payment, and shipping modules to emit 30-day ETBIS alerts.
      *
      * @param string $route
      * @param array<int, mixed> $args
@@ -449,6 +626,10 @@ class ControllerExtensionModuleEbsisCompliance extends Controller
      */
     public function onSettingSaved(&$route, &$args, &$output): void
     {
+        if (!Bootstrap::isCoreAvailable()) {
+            return;
+        }
+
         $code = isset($args[0]) ? (string) $args[0] : '';
         $storeId = isset($args[2]) ? max(0, (int) $args[2]) : 0;
 
@@ -476,11 +657,14 @@ class ControllerExtensionModuleEbsisCompliance extends Controller
             $role = 'hs';
         }
 
-        $includedStatuses = $this->request->post['included_order_statuses'] ?? [];
-        if (!is_array($includedStatuses)) {
-            $includedStatuses = [];
+        $includedStatuses = $this->sanitizeIntList($this->request->post['included_order_statuses'] ?? []);
+        $cancelledStatuses = $this->sanitizeIntList($this->request->post['cancelled_order_statuses'] ?? []);
+        $refundedStatuses = $this->sanitizeIntList($this->request->post['refunded_order_statuses'] ?? []);
+
+        $dbCountry = strtoupper(trim((string) ($this->request->post['database_country'] ?? 'TR')));
+        if (preg_match('/^[A-Z]{2}$/', $dbCountry) !== 1) {
+            $dbCountry = 'TR';
         }
-        $includedStatuses = array_values(array_unique(array_filter(array_map('intval', $includedStatuses), static fn (int $id): bool => $id > 0)));
 
         $fields = [
             'status' => !empty($this->request->post['status']) ? '1' : '0',
@@ -490,11 +674,16 @@ class ControllerExtensionModuleEbsisCompliance extends Controller
             'mersis_no' => trim((string) ($this->request->post['mersis_no'] ?? '')),
             'kep_address' => trim((string) ($this->request->post['kep_address'] ?? '')),
             'store_domain' => trim((string) ($this->request->post['store_domain'] ?? '')),
+            'database_country' => $dbCountry,
+            'infrastructure_provider' => trim((string) ($this->request->post['infrastructure_provider'] ?? 'OpenCart (Self-Hosted)')),
+            'mobile_apps' => trim((string) ($this->request->post['mobile_apps'] ?? '')),
             'payment_providers' => trim((string) ($this->request->post['payment_providers'] ?? '')),
             'cargo_providers' => trim((string) ($this->request->post['cargo_providers'] ?? '')),
             'warehouse_addresses' => trim((string) ($this->request->post['warehouse_addresses'] ?? '')),
             'bank_accounts' => trim((string) ($this->request->post['bank_accounts'] ?? '')),
             'included_order_statuses' => $includedStatuses,
+            'cancelled_order_statuses' => $cancelledStatuses,
+            'refunded_order_statuses' => $refundedStatuses,
             'exchange_rate_overrides' => trim((string) ($this->request->post['exchange_rate_overrides'] ?? '')),
             'update_channel' => in_array((string) ($this->request->post['update_channel'] ?? 'stable'), ['stable', 'beta'], true)
                 ? (string) $this->request->post['update_channel']
@@ -525,6 +714,9 @@ class ControllerExtensionModuleEbsisCompliance extends Controller
             'mersis_no' => (string) ($settings['mersis_no'] ?? ''),
             'kep_address' => (string) ($settings['kep_address'] ?? ''),
             'store_domain' => (string) ($settings['store_domain'] ?? ''),
+            'database_country' => strtoupper(trim((string) ($settings['database_country'] ?? 'TR'))),
+            'infrastructure_provider' => trim((string) ($settings['infrastructure_provider'] ?? 'OpenCart (Self-Hosted)')),
+            'mobile_apps' => trim((string) ($settings['mobile_apps'] ?? '')),
             'payment_providers' => (string) ($settings['payment_providers'] ?? ''),
             'cargo_providers' => (string) ($settings['cargo_providers'] ?? ''),
             'warehouse_addresses' => (string) ($settings['warehouse_addresses'] ?? ''),
@@ -535,7 +727,8 @@ class ControllerExtensionModuleEbsisCompliance extends Controller
     }
 
     /**
-     * Captures a snapshot and detects ETBIS-relevant changes (30-day reporting obligation).
+     * Captures a snapshot (including databaseCountry, infrastructureProvider, and mobileApps)
+     * and detects ETBIS-relevant changes (30-day reporting obligation).
      *
      * @param array<string, mixed> $newPayload
      */
@@ -547,30 +740,28 @@ class ControllerExtensionModuleEbsisCompliance extends Controller
         string $actor
     ): void {
         $previousRow = $this->model_extension_module_ebsis_compliance->getLatestSnapshotRow($storeId);
-        $newJson = (string) json_encode($newPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        $newHash = hash('sha256', $newJson);
-
-        if ($previousRow !== null && (string) ($previousRow['snapshot_hash'] ?? '') === $newHash) {
-            return;
-        }
-
         $previousPayload = $previousRow !== null
             ? (json_decode((string) ($previousRow['payload_json'] ?? '{}'), true) ?: [])
             : null;
 
         if (Bootstrap::isCoreAvailable() && class_exists(ConfigSnapshot::class)) {
-            $paymentList = array_values(array_filter(array_map('trim', array_merge(
+            $paymentList = array_values(array_unique(array_filter(array_map('trim', array_merge(
                 explode(',', (string) ($newPayload['payment_providers'] ?? '')),
                 (array) ($newPayload['active_payment_extensions'] ?? [])
-            ))));
-            $carrierList = array_values(array_filter(array_map('trim', array_merge(
+            )))));
+            $carrierList = array_values(array_unique(array_filter(array_map('trim', array_merge(
                 explode(',', (string) ($newPayload['cargo_providers'] ?? '')),
                 (array) ($newPayload['active_shipping_extensions'] ?? [])
+            )))));
+            $mobileAppsList = array_values(array_unique(array_filter(array_map(
+                'trim',
+                preg_split('/[\r\n,]+/', (string) ($newPayload['mobile_apps'] ?? '')) ?: []
             ))));
+            $databaseCountry = strtoupper(trim((string) ($newPayload['database_country'] ?? 'TR')));
+            $infrastructureProvider = trim((string) ($newPayload['infrastructure_provider'] ?? ''));
 
-            $newSnapshot = new ConfigSnapshot(
+            $newSnapshot = $this->buildCoreConfigSnapshot(
                 storeKey: (string) $storeId,
-                capturedAt: new \DateTimeImmutable('now'),
                 domain: (string) ($newPayload['store_domain'] ?? ''),
                 vknTckn: (string) ($newPayload['vkn_tckn'] ?? ''),
                 mersis: (string) ($newPayload['mersis_no'] ?? ''),
@@ -578,12 +769,16 @@ class ControllerExtensionModuleEbsisCompliance extends Controller
                 role: $role,
                 paymentProviders: $paymentList,
                 carriers: $carrierList,
+                infrastructureProvider: $infrastructureProvider,
+                mobileApps: $mobileAppsList,
+                databaseCountry: $databaseCountry,
                 extra: [
                     'created_by' => $actor,
+                    'database_country' => $databaseCountry,
                     'company_title' => (string) ($newPayload['company_title'] ?? ''),
                     'warehouse_addresses' => (string) ($newPayload['warehouse_addresses'] ?? ''),
                     'bank_accounts' => (string) ($newPayload['bank_accounts'] ?? ''),
-                ],
+                ]
             );
 
             $previousSnapshot = $configStorage->getLatestSnapshot((string) $storeId);
@@ -596,7 +791,9 @@ class ControllerExtensionModuleEbsisCompliance extends Controller
             if ($previousSnapshot !== null && class_exists(ChangeDetector::class)) {
                 $detector = new ChangeDetector($configStorage, 30);
                 $events = $detector->detectChanges($previousSnapshot, $newSnapshot);
+                $recordedFields = [];
                 foreach ($events as $ev) {
+                    $recordedFields[$ev->field] = true;
                     $this->model_extension_module_ebsis_compliance->recordChangeEvent($storeId, [
                         'field_key' => $ev->field,
                         'category' => 'etbis_profile',
@@ -608,17 +805,37 @@ class ControllerExtensionModuleEbsisCompliance extends Controller
                         'note' => $ev->description,
                     ]);
                 }
+
+                // Also track database_country change even if older core ChangeDetector does not inspect extra['database_country']
+                $oldDbCountry = strtoupper(trim((string) ($previousSnapshot->extra['database_country'] ?? '')));
+                if (!isset($recordedFields['database_country']) && $oldDbCountry !== '' && $oldDbCountry !== $databaseCountry) {
+                    $this->model_extension_module_ebsis_compliance->recordChangeEvent($storeId, [
+                        'field_key' => 'database_country',
+                        'category' => 'infrastructure',
+                        'old_value' => $oldDbCountry,
+                        'new_value' => $databaseCountry,
+                        'severity' => 'warning',
+                        'note' => 'Veritabanı barındırma ülkesi değişti; 30 gün içinde ETBİS üzerinden güncelleyin.',
+                    ]);
+                }
                 return;
             }
-        } else {
-            $this->model_extension_module_ebsis_compliance->saveSnapshotRow($storeId, $role, $newPayload, $actor);
         }
 
-        // Local diff fallback if ebsis-core is not installed or detector returned nothing on tracked fields
+        $newJson = (string) json_encode($newPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $newHash = hash('sha256', $newJson);
+        if ($previousRow !== null && (string) ($previousRow['snapshot_hash'] ?? '') === $newHash) {
+            return;
+        }
+        $this->model_extension_module_ebsis_compliance->saveSnapshotRow($storeId, $role, $newPayload, $actor);
+
         if (is_array($previousPayload)) {
             $trackedFields = [
                 'kep_address' => 'kep',
                 'store_domain' => 'domain',
+                'database_country' => 'infrastructure',
+                'infrastructure_provider' => 'infrastructure',
+                'mobile_apps' => 'mobile_apps',
                 'payment_providers' => 'payment',
                 'active_payment_extensions' => 'payment',
                 'cargo_providers' => 'cargo',
@@ -641,7 +858,7 @@ class ControllerExtensionModuleEbsisCompliance extends Controller
                         'old_value' => $oldVal,
                         'new_value' => $newVal,
                         'severity' => 'warning',
-                        'note' => '30 gun icinde e-Devlet / ETBIS uzerinden bildiriniz.',
+                        'note' => '30 gün içinde e-Devlet / ETBİS üzerinden bildiriniz.',
                     ]);
                 }
             }
@@ -649,15 +866,72 @@ class ControllerExtensionModuleEbsisCompliance extends Controller
     }
 
     /**
-     * @return array{0: list<string>, 1: list<list<string>>}
+     * Constructs `ConfigSnapshot` safely, passing `databaseCountry` directly when supported by the loaded `ebsis-core` version.
+     *
+     * @param list<string> $paymentProviders
+     * @param list<string> $carriers
+     * @param list<string> $mobileApps
+     * @param array<string, mixed> $extra
+     */
+    private function buildCoreConfigSnapshot(
+        string $storeKey,
+        string $domain,
+        string $vknTckn,
+        string $mersis,
+        string $kep,
+        string $role,
+        array $paymentProviders,
+        array $carriers,
+        string $infrastructureProvider,
+        array $mobileApps,
+        string $databaseCountry,
+        array $extra
+    ): ConfigSnapshot {
+        $capturedAt = new \DateTimeImmutable('now');
+        $params = [
+            'storeKey' => $storeKey,
+            'capturedAt' => $capturedAt,
+            'domain' => $domain,
+            'vknTckn' => $vknTckn,
+            'mersis' => $mersis,
+            'kep' => $kep,
+            'role' => $role,
+            'paymentProviders' => $paymentProviders,
+            'carriers' => $carriers,
+            'infrastructureProvider' => $infrastructureProvider,
+            'mobileApps' => $mobileApps,
+            'extra' => $extra,
+        ];
+
+        $ctor = (new \ReflectionClass(ConfigSnapshot::class))->getConstructor();
+        if ($ctor !== null) {
+            foreach ($ctor->getParameters() as $param) {
+                if ($param->getName() === 'databaseCountry') {
+                    $params['databaseCountry'] = $databaseCountry;
+                    break;
+                }
+            }
+        }
+
+        /** @var ConfigSnapshot $snapshot */
+        $snapshot = Bootstrap::hydrateModel(ConfigSnapshot::class, $params);
+        return $snapshot;
+    }
+
+    /**
+     * @return array{0: list<string>, 1: list<list<string>>, 2: string, 3: bool, 4: string}
      */
     private function buildCrossBorderMatrix(
         string $storeKey,
         \DateTimeImmutable $from,
         \DateTimeImmutable $to,
         OpenCart3OrderProvider $orderProvider,
-        OpenCart3ExchangeRateProvider $exchangeProvider
+        OpenCart3ExchangeRateProvider $exchangeProvider,
+        OpenCart3ConfigStorage $configStorage
     ): array {
+        $templateId = 'cross_border_annual';
+        $delimiter = ',';
+        $includeBom = false;
         $headers = ['ulke_kodu', 'odeme_yontemi', 'siparis_adedi', 'toplam_tutar_try'];
 
         if (Bootstrap::isCoreAvailable() && class_exists(CrossBorderReportBuilder::class)) {
@@ -670,9 +944,11 @@ class ControllerExtensionModuleEbsisCompliance extends Controller
                 $templateRows = $builder->toTemplateRows($summaryRows);
 
                 if (class_exists(TemplateRegistry::class)) {
-                    $registry = new TemplateRegistry(null, new OpenCart3ConfigStorage($this->db, DB_PREFIX));
-                    $template = $registry->get('cross_border_annual', $storeKey);
+                    $registry = new TemplateRegistry(null, $configStorage);
+                    $template = $registry->get($templateId, $storeKey);
                     $headers = $template->getHeaders();
+                    $delimiter = $template->delimiter;
+                    $includeBom = $template->includeBom;
                     $orderedRows = [];
                     foreach ($templateRows as $rowAssoc) {
                         $ordered = [];
@@ -682,17 +958,22 @@ class ControllerExtensionModuleEbsisCompliance extends Controller
                         }
                         $orderedRows[] = $ordered;
                     }
-                    return [$headers, $orderedRows];
+                    return [$headers, $orderedRows, $delimiter, $includeBom, $templateId];
                 }
             }
         }
 
-        // Deterministic fallback aggregation (country_iso2 != TR x payment_method, dot decimal separator)
         $rawOrders = $orderProvider->fetchRawOrders($storeKey, $from, $to);
         $matrix = [];
 
         foreach ($rawOrders as $order) {
             if (empty($order['is_cross_border'])) {
+                continue;
+            }
+            if (($order['status'] ?? '') === 'cancelled' || ($order['status'] ?? '') === 'refunded') {
+                continue;
+            }
+            if ((float) ($order['amount_try'] ?? 0.0) <= 0.0) {
                 continue;
             }
             $country = (string) $order['country_code'];
@@ -722,28 +1003,38 @@ class ControllerExtensionModuleEbsisCompliance extends Controller
             ];
         }
 
-        return [$headers, $rows];
+        return [$headers, $rows, $delimiter, $includeBom, $templateId];
     }
 
     /**
-     * @return array{0: list<string>, 1: list<list<string>>}
+     * @return array{0: list<string>, 1: list<list<string>>, 2: string, 3: bool, 4: string}
      */
     private function buildAhsMonthlyRows(
         string $storeKey,
         \DateTimeImmutable $from,
         \DateTimeImmutable $to,
-        OpenCart3VendorProvider $vendorProvider
+        OpenCart3VendorProvider $vendorProvider,
+        OpenCart3ConfigStorage $configStorage
     ): array {
-        $headers = ['satici_id', 'satici_unvani', 'vkn_tckn', 'siparis_adedi', 'brut_satis_try', 'komisyon_try'];
+        $templateId = 'ahs_monthly_vendors';
+        $delimiter = ',';
+        $includeBom = false;
+        $headers = ['DONEM_YIL', 'DONEM_AY', 'VKN_TCKN', 'MERSIS_NO', 'TICARET_UNVANI', 'IL_KODU', 'KATEGORI_KODU', 'BRUT_HACIM_TRY', 'SIPARIS_ADEDI'];
 
         if (Bootstrap::isCoreAvailable() && class_exists(TemplateRegistry::class)) {
-            $registry = new TemplateRegistry(null, new OpenCart3ConfigStorage($this->db, DB_PREFIX));
-            $template = $registry->get('ahs_monthly_vendors', $storeKey);
+            $registry = new TemplateRegistry(null, $configStorage);
+            $template = $registry->get($templateId, $storeKey);
             $headers = $template->getHeaders();
+            $delimiter = $template->delimiter;
+            $includeBom = $template->includeBom;
             $vendorRecords = $vendorProvider->getVendors($storeKey, $from, $to);
             $rows = [];
             foreach ($vendorRecords as $record) {
                 $assoc = $record->toTemplateRow();
+                // Preserve empty province_code cleanly (never emit fabricated '00' or '34')
+                if (trim($record->provinceCode) === '') {
+                    $assoc['province_code'] = '';
+                }
                 $ordered = [];
                 foreach ($template->columns as $col) {
                     $key = (string) ($col['key'] ?? '');
@@ -751,33 +1042,39 @@ class ControllerExtensionModuleEbsisCompliance extends Controller
                 }
                 $rows[] = $ordered;
             }
-            return [$headers, $rows];
+            return [$headers, $rows, $delimiter, $includeBom, $templateId];
         }
 
         $vendors = $vendorProvider->fetchRawVendorSummaries($storeKey, $from, $to);
         $rows = [];
         foreach ($vendors as $v) {
             $rows[] = [
-                (string) $v['vendor_id'],
-                (string) $v['name'],
-                (string) $v['tax_id'],
-                (string) $v['order_count'],
-                number_format((float) $v['gross_amount_try'], 2, '.', ''),
-                number_format((float) $v['commission_amount_try'], 2, '.', ''),
+                $from->format('Y'),
+                (string) (int) $from->format('m'),
+                (string) ($v['vkn_tckn'] ?? ''),
+                (string) ($v['mersis_no'] ?? ''),
+                (string) ($v['trade_name'] ?? ''),
+                (string) ($v['province_code'] ?? ''),
+                (string) ($v['category_code'] ?? ''),
+                number_format((float) ($v['gross_volume_try'] ?? 0.0), 2, '.', ''),
+                (string) ($v['order_count'] ?? 0),
             ];
         }
 
-        return [$headers, $rows];
+        return [$headers, $rows, $delimiter, $includeBom, $templateId];
     }
 
     /**
-     * @return array{0: list<string>, 1: list<list<string>>}
+     * @return array{0: list<string>, 1: list<list<string>>, 2: string, 3: bool, 4: string}
      */
     private function buildInfrastructureMonthlyRows(
         int $storeId,
         string $periodLabel,
         OpenCart3ConfigStorage $configStorage
     ): array {
+        $templateId = 'infrastructure_monthly';
+        $delimiter = ',';
+        $includeBom = false;
         $storeKey = (string) $storeId;
         $settings = $this->loadEffectiveSettings($storeKey, $configStorage);
 
@@ -799,8 +1096,10 @@ class ControllerExtensionModuleEbsisCompliance extends Controller
 
         if (Bootstrap::isCoreAvailable() && class_exists(TemplateRegistry::class)) {
             $registry = new TemplateRegistry(null, $configStorage);
-            $template = $registry->get('infrastructure_monthly', $storeKey);
+            $template = $registry->get($templateId, $storeKey);
             $headers = $template->getHeaders();
+            $delimiter = $template->delimiter;
+            $includeBom = $template->includeBom;
             $rows = [];
             if ($rowAssoc !== null) {
                 $ordered = [];
@@ -810,33 +1109,32 @@ class ControllerExtensionModuleEbsisCompliance extends Controller
                 }
                 $rows[] = $ordered;
             }
-            return [$headers, $rows];
+            return [$headers, $rows, $delimiter, $includeBom, $templateId];
         }
 
         $headers = ['DONEM_YIL', 'DONEM_AY', 'HIZMET_ALAN_VKN_TCKN', 'ALAN_ADI', 'HIZMET_BASLANGIC_TARIHI', 'DURUM'];
         $rows = $rowAssoc !== null ? [array_values($rowAssoc)] : [];
 
-        return [$headers, $rows];
+        return [$headers, $rows, $delimiter, $includeBom, $templateId];
     }
 
     /**
      * @param list<string> $headers
      * @param list<list<string>> $rows
      */
-    private function exportToCsv(array $headers, array $rows): string
+    private function exportToCsv(array $headers, array $rows, string $delimiter = ',', bool $includeBom = false): string
     {
         if (Bootstrap::isCoreAvailable() && class_exists(CsvExporter::class)) {
             $exporter = new CsvExporter();
-            return $exporter->exportRaw($headers, $rows);
+            return $exporter->exportRaw($headers, $rows, $delimiter, $includeBom);
         }
 
-        // Standard RFC-4180 CSV with dot decimals and single header row when empty
         $stream = fopen('php://temp', 'r+');
         if ($stream === false) {
             throw new \RuntimeException('Unable to open temporary CSV stream.');
         }
 
-        fputcsv($stream, $headers, ',', '"', '');
+        fputcsv($stream, $headers, $delimiter, '"', '');
         foreach ($rows as $row) {
             $sanitized = array_map(static function ($cell): string {
                 $val = (string) $cell;
@@ -845,42 +1143,54 @@ class ControllerExtensionModuleEbsisCompliance extends Controller
                 }
                 return $val;
             }, $row);
-            fputcsv($stream, $sanitized, ',', '"', '');
+            fputcsv($stream, $sanitized, $delimiter, '"', '');
         }
 
         rewind($stream);
         $csv = (string) stream_get_contents($stream);
         fclose($stream);
 
-        return $csv;
+        return $includeBom ? ("\xEF\xBB\xBF" . $csv) : $csv;
     }
 
     /**
      * @param list<string> $expectedHeaders
-     * @return array{valid: bool, errors: list<string>, line_count: int}
+     * @return array{valid: bool, errors: list<string>, warnings: list<string>, line_count: int}
      */
-    private function validateCsvContent(string $csvContent, array $expectedHeaders): array
-    {
+    private function validateCsvContent(
+        string $csvContent,
+        array $expectedHeaders,
+        string $delimiter = ',',
+        string $templateId = '',
+        string $storeKey = '0',
+        ?OpenCart3ConfigStorage $configStorage = null
+    ): array {
         if (Bootstrap::isCoreAvailable() && class_exists(CsvValidator::class) && class_exists(TemplateRegistry::class)) {
-            $registry = new TemplateRegistry();
-            foreach (['cross_border_annual', 'ahs_monthly_vendors', 'infrastructure_monthly'] as $templateId) {
+            $registry = new TemplateRegistry(null, $configStorage);
+            $candidates = $templateId !== '' ? [$templateId] : self::ALLOWED_TEMPLATE_IDS;
+            foreach ($candidates as $tid) {
                 try {
-                    $tpl = $registry->getBuiltIn($templateId);
+                    $tpl = $registry->get($tid, $storeKey);
                     if ($tpl->getHeaders() === $expectedHeaders) {
                         $validator = new CsvValidator();
-                        $res = $validator->validate($csvContent, $tpl);
+                        $res = $validator->validate($csvContent, $tpl, $delimiter);
                         $flatErrors = [];
                         foreach ((array) ($res['errors'] ?? []) as $err) {
                             $flatErrors[] = is_array($err) ? (string) ($err['message'] ?? $err['code'] ?? '') : (string) $err;
                         }
+                        $flatWarnings = [];
+                        foreach ((array) ($res['warnings'] ?? []) as $warn) {
+                            $flatWarnings[] = is_array($warn) ? (string) ($warn['message'] ?? $warn['code'] ?? '') : (string) $warn;
+                        }
                         return [
                             'valid' => (bool) ($res['valid'] ?? false),
                             'errors' => $flatErrors,
+                            'warnings' => $flatWarnings,
                             'line_count' => (int) ($res['row_count'] ?? 0) + 1,
                         ];
                     }
                 } catch (\Throwable) {
-                    // Continue checking built-in templates.
+                    // Continue checking templates.
                 }
             }
         }
@@ -891,17 +1201,17 @@ class ControllerExtensionModuleEbsisCompliance extends Controller
 
         if ($lines === []) {
             $errors[] = 'CSV icerigi bos olamaz; bos donemlerde en az baslik satiri bulunmalidir.';
-            return ['valid' => false, 'errors' => $errors, 'line_count' => 0];
+            return ['valid' => false, 'errors' => $errors, 'warnings' => [], 'line_count' => 0];
         }
 
-        $headerCols = str_getcsv($lines[0], ',', '"', '');
+        $headerCols = str_getcsv($lines[0], $delimiter, '"', '');
         if ($headerCols !== $expectedHeaders) {
             $errors[] = 'CSV baslik sutunlari beklenen ETBIS sablonuyla uyusmuyor.';
         }
 
         $expectedCount = count($expectedHeaders);
         foreach (array_slice($lines, 1) as $idx => $line) {
-            $cols = str_getcsv($line, ',', '"', '');
+            $cols = str_getcsv($line, $delimiter, '"', '');
             if (count($cols) !== $expectedCount) {
                 $errors[] = sprintf('Satir %d sutun sayisi uyumsuz (%d != %d).', $idx + 2, count($cols), $expectedCount);
             }
@@ -915,6 +1225,7 @@ class ControllerExtensionModuleEbsisCompliance extends Controller
         return [
             'valid' => $errors === [],
             'errors' => $errors,
+            'warnings' => [],
             'line_count' => count($lines),
         ];
     }
@@ -942,7 +1253,6 @@ class ControllerExtensionModuleEbsisCompliance extends Controller
             return $normalized;
         }
 
-        // Local pattern scanner matching deprecated ETBIS QR assets/links/badges
         $patterns = [
             'etbis_qr_url' => '/etbis\.eticaret\.gov\.tr/i',
             'etbis_qr_badge_id' => '/id\s*=\s*["\']?ETBIS["\']?/i',
@@ -991,7 +1301,7 @@ class ControllerExtensionModuleEbsisCompliance extends Controller
                             'title' => $reminder->title,
                             'due_date' => $reminder->dueAt->format('Y-m-d H:i'),
                             'role' => $storeContext->role,
-                            'description' => sprintf('Donem: %s | Durum: %s', $reminder->periodLabel, $reminder->status),
+                            'description' => sprintf('Dönem: %s | Durum: %s', $reminder->periodLabel, $reminder->status),
                         ];
                     }
                     return $mapped;
@@ -1003,32 +1313,122 @@ class ControllerExtensionModuleEbsisCompliance extends Controller
         $nextMonthEnd = (new \DateTimeImmutable('last day of next month'))->format('Y-m-d');
         $items = [
             [
-                'title' => 'Degisiklik Bildirimi (KEP / Odeme / Kargo / Alan Adi)',
-                'due_date' => 'Degisiklikten itibaren 30 gun',
+                'title' => 'Değişiklik Bildirimi (KEP / Ödeme / Kargo / Alan Adı)',
+                'due_date' => 'Değişiklikten itibaren 30 gün',
                 'role' => 'all',
-                'description' => 'KEP, alan adi, odeme kurulusu, kargo veya sirket bilgilerindeki degisiklikleri 30 gun icinde e-Devlet/ETBIS uzerinden bildirin.',
+                'description' => 'KEP, alan adı, ödeme kuruluşu, kargo, veritabanı ülkesi veya şirket bilgilerindeki değişiklikleri 30 gün içinde e-Devlet/ETBİS üzerinden bildirin.',
             ],
         ];
 
         if ($role === 'hs_export') {
             $items[] = [
-                'title' => 'Yillik Sinir Otesi E-Ihracat Bildirimi (Ulke x Odeme Yontemi)',
+                'title' => 'Yıllık Sınır Ötesi E-İhracat Bildirimi (Ülke × Ödeme Yöntemi)',
                 'due_date' => sprintf('%04d-03-31', $year + (date('md') > '0331' ? 1 : 0)),
                 'role' => 'hs_export',
-                'description' => 'Onceki takvim yilina ait yurt disi satislarin ulke ve odeme yontemi kirilimi her yil 31 Mart tarihine kadar CSV ile yuklenir.',
+                'description' => 'Önceki takvim yılına ait yurt dışı satışların ülke ve ödeme yöntemi kırılımı her yıl 31 Mart tarihine kadar CSV ile yüklenir.',
             ];
         }
 
         if ($role === 'ahs' || $role === 'infrastructure') {
             $items[] = [
-                'title' => 'Aylik Toplu CSV Bildirimi (' . strtoupper($role) . ')',
+                'title' => 'Aylık Toplu CSV Bildirimi (' . strtoupper($role) . ')',
                 'due_date' => $nextMonthEnd,
                 'role' => $role,
-                'description' => 'Islem bulunmayan aylarda dahi yalnizca baslik satirini iceren tek satirlik CSV ile bildirim yapilir.',
+                'description' => 'İşlem bulunmayan aylarda dahi yalnızca başlık satırını içeren tek satırlık CSV ile bildirim yapılır.',
             ];
         }
 
         return $items;
+    }
+
+    /**
+     * @return list<array{template_id: string, schema_version: string, delimiter: string, is_custom: bool, headers: list<string>}>
+     */
+    private function loadTemplateSummaries(string $storeKey, OpenCart3ConfigStorage $configStorage): array
+    {
+        if (!Bootstrap::isCoreAvailable() || !class_exists(TemplateRegistry::class)) {
+            return [];
+        }
+
+        $registry = new TemplateRegistry(null, $configStorage);
+        $list = [];
+        foreach (self::ALLOWED_TEMPLATE_IDS as $tid) {
+            try {
+                $def = $registry->get($tid, $storeKey);
+                $list[] = [
+                    'template_id' => $def->templateId,
+                    'schema_version' => $def->schemaVersion,
+                    'delimiter' => $def->delimiter,
+                    'is_custom' => $def->isCustomOverride,
+                    'headers' => $def->getHeaders(),
+                ];
+            } catch (\Throwable) {
+                // Skip unreadable template
+            }
+        }
+        return $list;
+    }
+
+    /**
+     * Builds the non-technical 3-step readiness checklist for the selected store.
+     *
+     * @param array<string, mixed> $settings
+     * @return list<array{key: string, label: string, status: string, detail: string}>
+     */
+    private function buildComplianceChecklist(array $settings, int $pendingAlerts, int $snapshotCount): array
+    {
+        $hasIdentity = trim((string) ($settings['vkn_tckn'] ?? '')) !== ''
+            && trim((string) ($settings['kep_address'] ?? '')) !== ''
+            && trim((string) ($settings['store_domain'] ?? '')) !== '';
+        $hasInfra = trim((string) ($settings['database_country'] ?? '')) !== ''
+            && trim((string) ($settings['infrastructure_provider'] ?? '')) !== '';
+        $hasProviders = trim((string) ($settings['payment_providers'] ?? '')) !== ''
+            || trim((string) ($settings['cargo_providers'] ?? '')) !== '';
+
+        return [
+            [
+                'key' => 'identity',
+                'label' => $this->language->get('checklist_identity'),
+                'status' => $hasIdentity ? 'ok' : 'warn',
+                'detail' => $hasIdentity
+                    ? $this->language->get('checklist_identity_ok')
+                    : $this->language->get('checklist_identity_missing'),
+            ],
+            [
+                'key' => 'infra',
+                'label' => $this->language->get('checklist_infra'),
+                'status' => $hasInfra ? 'ok' : 'warn',
+                'detail' => sprintf(
+                    '%s / %s',
+                    (string) ($settings['database_country'] ?? 'TR'),
+                    (string) ($settings['infrastructure_provider'] ?? 'OpenCart')
+                ),
+            ],
+            [
+                'key' => 'providers',
+                'label' => $this->language->get('checklist_providers'),
+                'status' => $hasProviders ? 'ok' : 'warn',
+                'detail' => $hasProviders
+                    ? $this->language->get('checklist_providers_ok')
+                    : $this->language->get('checklist_providers_missing'),
+            ],
+            [
+                'key' => 'alerts',
+                'label' => $this->language->get('checklist_alerts'),
+                'status' => $pendingAlerts === 0 ? 'ok' : 'danger',
+                'detail' => $pendingAlerts === 0
+                    ? $this->language->get('checklist_alerts_ok')
+                    : sprintf($this->language->get('checklist_alerts_pending'), $pendingAlerts),
+            ],
+            [
+                'key' => 'snapshot',
+                'label' => $this->language->get('checklist_snapshot'),
+                'status' => $snapshotCount > 0 ? 'ok' : 'warn',
+                'detail' => $snapshotCount > 0
+                    ? sprintf($this->language->get('checklist_snapshot_ok'), $snapshotCount)
+                    : $this->language->get('checklist_snapshot_missing'),
+            ],
+        ];
     }
 
     /**
@@ -1045,15 +1445,46 @@ class ControllerExtensionModuleEbsisCompliance extends Controller
             'mersis_no' => '',
             'kep_address' => '',
             'store_domain' => $this->resolveStoreDomain((int) $storeKey),
+            'database_country' => $this->resolveStoreCountryIso2((int) $storeKey),
+            'infrastructure_provider' => 'OpenCart (Self-Hosted)',
+            'mobile_apps' => '',
             'payment_providers' => implode(', ', $this->getActiveExtensions('payment')),
             'cargo_providers' => implode(', ', $this->getActiveExtensions('shipping')),
             'warehouse_addresses' => '',
             'bank_accounts' => '',
             'included_order_statuses' => [],
+            'cancelled_order_statuses' => [],
+            'refunded_order_statuses' => [],
             'exchange_rate_overrides' => '',
             'update_channel' => 'stable',
             'update_feed_url' => '',
         ], $saved);
+    }
+
+    private function resolveStoreCountryIso2(int $storeId): string
+    {
+        $prefix = DB_PREFIX;
+        $countryId = 0;
+        $q = $this->db->query(
+            "SELECT `value` FROM `{$prefix}setting`
+             WHERE `store_id` = " . (int) $storeId . " AND `code` = 'config' AND `key` = 'config_country_id'
+             LIMIT 1"
+        );
+        if (!empty($q->row['value'])) {
+            $countryId = (int) $q->row['value'];
+        } else {
+            $countryId = (int) ($this->config->get('config_country_id') ?: 0);
+        }
+
+        if ($countryId > 0) {
+            $cq = $this->db->query("SELECT `iso_code_2` FROM `{$prefix}country` WHERE `country_id` = " . (int) $countryId . " LIMIT 1");
+            $iso2 = strtoupper(trim((string) ($cq->row['iso_code_2'] ?? '')));
+            if (preg_match('/^[A-Z]{2}$/', $iso2) === 1) {
+                return $iso2;
+            }
+        }
+
+        return 'TR';
     }
 
     private function resolveStoreDomain(int $storeId): string
@@ -1096,6 +1527,17 @@ class ControllerExtensionModuleEbsisCompliance extends Controller
         }
 
         return $active;
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function sanitizeIntList(mixed $input): array
+    {
+        if (!is_array($input)) {
+            return [];
+        }
+        return array_values(array_unique(array_filter(array_map('intval', $input), static fn (int $id): bool => $id > 0)));
     }
 
     /**

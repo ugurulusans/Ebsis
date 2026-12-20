@@ -64,10 +64,25 @@
                        showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Trade Registry Number</label>
                 </field>
+                <field id="database_country" translate="label comment" type="text" sortOrder="45"
+                       showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Database Hosting Country (ISO-2)</label>
+                    <comment>ISO-2 country code where the store database is hosted (e.g. TR, DE, NL). Required for ETBIS registration and 30-day change notices.</comment>
+                </field>
                 <field id="declared_domains" translate="label comment" type="textarea" sortOrder="50"
                        showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Additional Declared Domains (one per line)</label>
                     <comment>Primary store Base URL is automatically captured from Magento web/secure/base_url.</comment>
+                </field>
+                <field id="infrastructure_provider" translate="label comment" type="text" sortOrder="55"
+                       showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>E-Commerce Infrastructure Provider</label>
+                    <comment>Editable infrastructure provider declared in ETBIS (default: Magento 2 / Adobe Commerce).</comment>
+                </field>
+                <field id="mobile_apps" translate="label comment" type="textarea" sortOrder="58"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Mobile Applications (one per line)</label>
+                    <comment>iOS App Store / Google Play application identifiers or store URLs declared in ETBIS.</comment>
                 </field>
                 <field id="payment_providers_override" translate="label comment" type="textarea" sortOrder="60"
                        showInDefault="1" showInWebsite="1" showInStore="1">

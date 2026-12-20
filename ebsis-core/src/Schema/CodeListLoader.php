@@ -124,6 +124,47 @@ final class CodeListLoader
     }
 
     /**
+     * Bilinen odeme yontemi kodlarini ve alias'larini buyuk harf map olarak dondurur.
+     *
+     * @return array<string, string> normalizedCode => canonicalCode
+     */
+    public function getPaymentMethodCodeMap(): array
+    {
+        $data = $this->getPaymentMethodsConfig();
+        $map = [];
+        foreach ((array) ($data['items'] ?? []) as $item) {
+            if (!is_array($item) || !isset($item['code'])) {
+                continue;
+            }
+            $canonical = strtoupper(trim((string) $item['code']));
+            if ($canonical === '') {
+                continue;
+            }
+            $map[$canonical] = $canonical;
+            foreach ((array) ($item['aliases'] ?? []) as $alias) {
+                $normAlias = strtoupper(trim((string) $alias));
+                if ($normAlias !== '') {
+                    $map[$normAlias] = $canonical;
+                }
+            }
+        }
+
+        return $map;
+    }
+
+    public function isKnownPaymentMethodCode(string $code): bool
+    {
+        $normalized = strtoupper(trim($code));
+        if ($normalized === '') {
+            return false;
+        }
+
+        $map = $this->getPaymentMethodCodeMap();
+
+        return isset($map[$normalized]);
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function getCarriersConfig(): array

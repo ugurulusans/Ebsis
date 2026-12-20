@@ -18,6 +18,7 @@ use Psr\Log\LoggerInterface;
 class ExchangeRateAdapter implements ExchangeRateProviderInterface
 {
     private const TARGET_CURRENCY = 'TRY';
+    private const TRY_CODES = ['TRY', 'TL'];
 
     /** @var array<string, float> */
     private array $rateCache = [];
@@ -32,8 +33,8 @@ class ExchangeRateAdapter implements ExchangeRateProviderInterface
 
     public function convertToTry(float $amount, string $currencyCode, DateTimeImmutable $date): float
     {
-        $normalizedCode = strtoupper(trim($currencyCode));
-        if ($normalizedCode === '' || $normalizedCode === self::TARGET_CURRENCY) {
+        $normalizedCode = $this->normalizeCurrencyCode($currencyCode);
+        if (in_array($normalizedCode, self::TRY_CODES, true)) {
             return round($amount, 2);
         }
 
@@ -43,8 +44,8 @@ class ExchangeRateAdapter implements ExchangeRateProviderInterface
 
     public function getRate(string $currencyCode, DateTimeImmutable $date): float
     {
-        $normalizedCode = strtoupper(trim($currencyCode));
-        if ($normalizedCode === '' || $normalizedCode === self::TARGET_CURRENCY) {
+        $normalizedCode = $this->normalizeCurrencyCode($currencyCode);
+        if (in_array($normalizedCode, self::TRY_CODES, true)) {
             return 1.0;
         }
 
@@ -80,6 +81,21 @@ class ExchangeRateAdapter implements ExchangeRateProviderInterface
                 $date->format('Y-m-d')
             )
         );
+    }
+
+    private function normalizeCurrencyCode(string $currencyCode): string
+    {
+        $normalized = strtoupper(trim($currencyCode));
+        if ($normalized === '') {
+            $this->logger->warning(
+                'Ebsis_Compliance: Empty currency code passed to ExchangeRateAdapter. Refusing silent 1.0 conversion.'
+            );
+            throw new \InvalidArgumentException(
+                'Para birimi kodu boş olamaz. TRY dönüşümü için geçerli bir ISO para birimi kodu (ör. TRY, USD, EUR) gereklidir.'
+            );
+        }
+
+        return $normalized;
     }
 
     private function resolveMagentoCurrencyRate(string $currencyCode): ?float

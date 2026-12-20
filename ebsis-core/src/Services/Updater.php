@@ -150,6 +150,18 @@ final class Updater
     private function resolvePlatformEntry(array $manifest, string $platform, string $channel): array
     {
         if (($manifest['platform'] ?? null) === $platform) {
+            $entryChannel = (string) ($manifest['channel'] ?? 'stable');
+            if ($channel !== '' && $entryChannel !== $channel) {
+                throw new \RuntimeException(
+                    sprintf(
+                        'Tekil manifest kanali uyusmuyor: istenen "%s", manifest kanali "%s" (platform: "%s").',
+                        $channel,
+                        $entryChannel,
+                        $platform
+                    )
+                );
+            }
+
             return $manifest;
         }
 
@@ -158,7 +170,7 @@ final class Updater
                 if (
                     is_array($pkg)
                     && ($pkg['platform'] ?? null) === $platform
-                    && (($pkg['channel'] ?? 'stable') === $channel || $channel === '')
+                    && ($channel === '' || (string) ($pkg['channel'] ?? 'stable') === $channel)
                 ) {
                     return $pkg;
                 }

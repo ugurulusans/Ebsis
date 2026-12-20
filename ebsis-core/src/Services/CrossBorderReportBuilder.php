@@ -13,8 +13,9 @@ use Ebsis\Core\Support\MoneyHelper;
 
 /**
  * Sinir otesi e-ticaret (e-ihracat) yillik (1 Ocak - 31 Aralik) hacim raporlayici.
- * Iptal edilen siparisleri dislar, tam/kismi iadeleri duser, dovizleri TRY'ye cevirir
- * ve multistore ortamlarda hem magaza bazli ayri hem de VKN bazli konsolide rapor uretir.
+ * Iptal edilen siparisleri dislar, tam/kismi iadeleri duser, ayni magazada yinelenen
+ * siparisleri (storeKey + orderId) tekillestirir, dovizleri TRY'ye cevirir ve multistore
+ * ortamlarda hem magaza bazli ayri hem de VKN bazli konsolide rapor uretir.
  */
 final class CrossBorderReportBuilder
 {
@@ -39,14 +40,18 @@ final class CrossBorderReportBuilder
 
         $orders = $this->orderProvider->getOrders($store->storeKey, $from, $to);
 
-        return $this->aggregateOrders($orders, $store, $year, $store->storeKey);
+        return $this->aggregateOrders($orders, $store, $year, (string) $store->storeKey);
     }
 
     /**
      * Birden fazla magaza icin magaza bazli ayri raporlar uretir.
      *
+     * Not: PHP 64-bit dizilerde "0", "1" gibi saf sayisal anahtarlari int'e cevirebilir;
+     * strict_types=1 ortamlarda dongu anahtarini (string) olarak kullanin veya
+     * her satirdaki `$row->scopeKey` (her zaman string) alanini okuyun.
+     *
      * @param StoreContext[] $stores
-     * @return array<string, CrossBorderSummaryRow[]> storeKey => rows
+     * @return array<int|string, CrossBorderSummaryRow[]> storeKey => rows
      */
     public function buildPerStore(array $stores, int $year): array
     {
@@ -55,7 +60,8 @@ final class CrossBorderReportBuilder
             if (!$store->active) {
                 continue;
             }
-            $result[$store->storeKey] = $this->buildForStore($store, $year);
+            $storeKey = (string) $store->storeKey;
+            $result[$storeKey] = $this->buildForStore($store, $year);
         }
 
         return $result;
@@ -64,39 +70,92 @@ final class CrossBorderReportBuilder
     /**
      * Ayni VKN/TCKN altindaki magazalari tek raporda birlestirir; farkli VKN'leri asla karistirmaz.
      *
+     * PHP 64-bit Dizi Anahtari Notu:
+     * - Dahili gruplama "vkn:" onekli string anahtarla yapildigindan ic hesaplamada ve
+     *   her `CrossBorderSummaryRow::$scopeKey` alaninda VKN/TCKN her zaman `string` olarak korunur.
+     * - Geriye donuk uyumluluk icin dis dizi anahtari ham VKN/TCKN degeridir (`$result['1234567890']`);
+     *   ancak 64-bit PHP basinda sifir olmayan sayisal dizi anahtarlarini otomatik `int`'e cevirdigi icin
+     *   `strict_types=1` cagiranlar `foreach` anahtarini `(string) $vknKey` seklinde kullanmali,
+     *   satirdaki `$row->scopeKey` alanini okumali veya garanti string anahtarli
+     *   `buildConsolidatedGroupsByVkn()` metodunu tercih etmelidir.
+     *
      * @param StoreContext[] $stores
-     * @return array<string, CrossBorderSummaryRow[]> vknTckn => rows
+     * @return array<int|string, CrossBorderSummaryRow[]> vknTckn => rows
      */
     public function buildConsolidatedByVkn(array $stores, int $year): array
+    {
+        $groups = $this->buildConsolidatedGroupsByVkn($stores, $year);
+
+        $consolidated = [];
+        foreach ($groups as $group) {
+            $scopeKey = $group['vkn_tckn'];
+            $consolidated[$scopeKey] = $group['rows'];
+        }
+
+        return $consolidated;
+    }
+
+    /**
+     * Ayni VKN/TCKN bazli konsolide raporu her zaman `string` kalan `"vkn:<VKN>"` dis anahtarlari
+     * ve acik `vkn_tckn` (string) alaniyla dondurur. `strict_types=1` ortamlarda 64-bit PHP'nin
+     * sayisal dizi anahtarini `int`'e cevirme riskini tamamen ortadan kaldirir.
+     *
+     * @param StoreContext[] $stores
+     * @return array<string, array{vkn_tckn: string, rows: CrossBorderSummaryRow[]}>
+     */
+    public function buildConsolidatedGroupsByVkn(array $stores, int $year): array
     {
         $from = new \DateTimeImmutable(sprintf('%04d-01-01 00:00:00', $year));
         $to = new \DateTimeImmutable(sprintf('%04d-12-31 23:59:59', $year));
 
-        /** @var array<string, array<string, array{country: string, payment: string, count: int, gross: float, refunded: float, net: float}>> $bucketsByVkn */
-        $bucketsByVkn = [];
+        /**
+         * @var array<string, array{
+         *   scope_key: string,
+         *   buckets: array<string, array{country: string, payment: string, count: int, gross: float, refunded: float, net: float}>,
+         *   seen_orders: array<string, bool>
+         * }> $groupsByVkn
+         */
+        $groupsByVkn = [];
 
         foreach ($stores as $store) {
             if (!$store->active) {
                 continue;
             }
 
-            $vknKey = trim($store->vknTckn) !== '' ? trim($store->vknTckn) : ('UNASSIGNED:' . $store->storeKey);
-            if (!isset($bucketsByVkn[$vknKey])) {
-                $bucketsByVkn[$vknKey] = [];
+            $vknRaw = trim($store->vknTckn);
+            $scopeKey = $vknRaw !== '' ? $vknRaw : ('UNASSIGNED:' . $store->storeKey);
+            $safeMapKey = 'vkn:' . $scopeKey;
+
+            if (!isset($groupsByVkn[$safeMapKey])) {
+                $groupsByVkn[$safeMapKey] = [
+                    'scope_key' => $scopeKey,
+                    'buckets' => [],
+                    'seen_orders' => [],
+                ];
             }
 
             $orders = $this->orderProvider->getOrders($store->storeKey, $from, $to);
-            $this->accumulateIntoBuckets($bucketsByVkn[$vknKey], $orders, $store, $year);
+            $this->accumulateIntoBuckets(
+                $groupsByVkn[$safeMapKey]['buckets'],
+                $orders,
+                $store,
+                $year,
+                $groupsByVkn[$safeMapKey]['seen_orders']
+            );
         }
 
-        $consolidated = [];
-        foreach ($bucketsByVkn as $vknKey => $buckets) {
-            $consolidated[$vknKey] = $this->bucketsToRows($buckets, $year, $vknKey);
+        ksort($groupsByVkn, SORT_STRING);
+
+        $result = [];
+        foreach ($groupsByVkn as $safeMapKey => $group) {
+            $scopeKey = (string) $group['scope_key'];
+            $result[(string) $safeMapKey] = [
+                'vkn_tckn' => $scopeKey,
+                'rows' => $this->bucketsToRows($group['buckets'], $year, $scopeKey),
+            ];
         }
 
-        ksort($consolidated);
-
-        return $consolidated;
+        return $result;
     }
 
     /**
@@ -120,21 +179,39 @@ final class CrossBorderReportBuilder
     private function aggregateOrders(array $orders, StoreContext $store, int $year, string $scopeKey): array
     {
         $buckets = [];
-        $this->accumulateIntoBuckets($buckets, $orders, $store, $year);
+        $seenOrders = [];
+        $this->accumulateIntoBuckets($buckets, $orders, $store, $year, $seenOrders);
 
         return $this->bucketsToRows($buckets, $year, $scopeKey);
     }
 
     /**
      * @param array<string, array{country: string, payment: string, count: int, gross: float, refunded: float, net: float}> $buckets
-     * @param OrderRecord[] $orders
+     * @param OrderRecord[]                                                                                                 $orders
+     * @param array<string, bool>                                                                                           $seenOrders
      */
-    private function accumulateIntoBuckets(array &$buckets, array $orders, StoreContext $store, int $year): void
-    {
+    private function accumulateIntoBuckets(
+        array &$buckets,
+        array $orders,
+        StoreContext $store,
+        int $year,
+        array &$seenOrders = [],
+    ): void {
         foreach ($orders as $order) {
             if ($order->storeKey !== $store->storeKey) {
                 continue;
             }
+
+            // Ayni magaza + siparis ID kombinasyonu yinelenirse cift sayimi engelle
+            $normalizedOrderId = trim($order->orderId);
+            if ($normalizedOrderId !== '') {
+                $dedupKey = 'order:' . $order->storeKey . '|' . $normalizedOrderId;
+                if (isset($seenOrders[$dedupKey])) {
+                    continue;
+                }
+                $seenOrders[$dedupKey] = true;
+            }
+
             if ((int) $order->orderDate->format('Y') !== $year) {
                 continue;
             }
@@ -170,7 +247,7 @@ final class CrossBorderReportBuilder
 
             $country = strtoupper(trim($order->destinationCountryCode));
             $payment = $store->mapPaymentMethod($order->paymentMethodCode);
-            $bucketKey = $country . '|' . $payment;
+            $bucketKey = 'bucket:' . $country . '|' . $payment;
 
             if (!isset($buckets[$bucketKey])) {
                 $buckets[$bucketKey] = [
@@ -196,13 +273,13 @@ final class CrossBorderReportBuilder
      */
     private function bucketsToRows(array $buckets, int $year, string $scopeKey): array
     {
-        ksort($buckets);
+        ksort($buckets, SORT_STRING);
         $rows = [];
 
         foreach ($buckets as $bucket) {
             $rows[] = new CrossBorderSummaryRow(
                 year: $year,
-                scopeKey: $scopeKey,
+                scopeKey: (string) $scopeKey,
                 countryCode: $bucket['country'],
                 paymentMethodCode: $bucket['payment'],
                 orderCount: $bucket['count'],

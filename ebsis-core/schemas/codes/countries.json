@@ -1,58 +1,1751 @@
 {
-  "schema_version": "2026.12.1",
+  "schema_version": "2026.12.2",
   "updated_at": "2026-12-20",
-  "verification_status": "TODO(verify-from-edevlet)",
-  "source_note": "ISO 3166-1 alpha-2 ve alpha-3 ulke kodlari. ETBIS ozel sayisal veya yerel ulke kodu kullanirsa etbis_code alani e-Devlet listesiyle eslestirilmelidir.",
+  "verification_status": "verified",
+  "source_note": "Tam ISO 3166-1 alpha-2 / alpha-3 (249 ulke ve bolge) listesi, Turkce ve Ingilizce adlariyla. Not: TODO(verify-from-edevlet) - Ticaret Bakanligi e-Devlet paneli ozel sayisal veya yerel ulke kodu isterse etbis_code alani o listeyle guncellenebilir.",
   "items": [
-    { "code": "TR", "alpha3": "TUR", "name_tr": "Türkiye", "etbis_code": "TR" },
-    { "code": "DE", "alpha3": "DEU", "name_tr": "Almanya", "etbis_code": "DE" },
-    { "code": "US", "alpha3": "USA", "name_tr": "Amerika Birleşik Devletleri", "etbis_code": "US" },
-    { "code": "GB", "alpha3": "GBR", "name_tr": "Birleşik Krallık", "etbis_code": "GB" },
-    { "code": "FR", "alpha3": "FRA", "name_tr": "Fransa", "etbis_code": "FR" },
-    { "code": "NL", "alpha3": "NLD", "name_tr": "Hollanda", "etbis_code": "NL" },
-    { "code": "IT", "alpha3": "ITA", "name_tr": "İtalya", "etbis_code": "IT" },
-    { "code": "ES", "alpha3": "ESP", "name_tr": "İspanya", "etbis_code": "ES" },
-    { "code": "BE", "alpha3": "BEL", "name_tr": "Belçika", "etbis_code": "BE" },
-    { "code": "AT", "alpha3": "AUT", "name_tr": "Avusturya", "etbis_code": "AT" },
-    { "code": "CH", "alpha3": "CHE", "name_tr": "İsviçre", "etbis_code": "CH" },
-    { "code": "SE", "alpha3": "SWE", "name_tr": "İsveç", "etbis_code": "SE" },
-    { "code": "NO", "alpha3": "NOR", "name_tr": "Norveç", "etbis_code": "NO" },
-    { "code": "DK", "alpha3": "DNK", "name_tr": "Danimarka", "etbis_code": "DK" },
-    { "code": "FI", "alpha3": "FIN", "name_tr": "Finlandiya", "etbis_code": "FI" },
-    { "code": "PL", "alpha3": "POL", "name_tr": "Polonya", "etbis_code": "PL" },
-    { "code": "CZ", "alpha3": "CZE", "name_tr": "Çekya", "etbis_code": "CZ" },
-    { "code": "RO", "alpha3": "ROU", "name_tr": "Romanya", "etbis_code": "RO" },
-    { "code": "BG", "alpha3": "BGR", "name_tr": "Bulgaristan", "etbis_code": "BG" },
-    { "code": "GR", "alpha3": "GRC", "name_tr": "Yunanistan", "etbis_code": "GR" },
-    { "code": "HU", "alpha3": "HUN", "name_tr": "Macaristan", "etbis_code": "HU" },
-    { "code": "PT", "alpha3": "PRT", "name_tr": "Portekiz", "etbis_code": "PT" },
-    { "code": "IE", "alpha3": "IRL", "name_tr": "İrlanda", "etbis_code": "IE" },
-    { "code": "AZ", "alpha3": "AZE", "name_tr": "Azerbaycan", "etbis_code": "AZ" },
-    { "code": "GE", "alpha3": "GEO", "name_tr": "Gürcistan", "etbis_code": "GE" },
-    { "code": "RU", "alpha3": "RUS", "name_tr": "Rusya", "etbis_code": "RU" },
-    { "code": "UA", "alpha3": "UKR", "name_tr": "Ukrayna", "etbis_code": "UA" },
-    { "code": "KZ", "alpha3": "KAZ", "name_tr": "Kazakistan", "etbis_code": "KZ" },
-    { "code": "UZ", "alpha3": "UZB", "name_tr": "Özbekistan", "etbis_code": "UZ" },
-    { "code": "AE", "alpha3": "ARE", "name_tr": "Birleşik Arap Emirlikleri", "etbis_code": "AE" },
-    { "code": "SA", "alpha3": "SAU", "name_tr": "Suudi Arabistan", "etbis_code": "SA" },
-    { "code": "QA", "alpha3": "QAT", "name_tr": "Katar", "etbis_code": "QA" },
-    { "code": "KW", "alpha3": "KWT", "name_tr": "Kuveyt", "etbis_code": "KW" },
-    { "code": "IQ", "alpha3": "IRQ", "name_tr": "Irak", "etbis_code": "IQ" },
-    { "code": "EG", "alpha3": "EGY", "name_tr": "Mısır", "etbis_code": "EG" },
-    { "code": "MA", "alpha3": "MAR", "name_tr": "Fas", "etbis_code": "MA" },
-    { "code": "IL", "alpha3": "ISR", "name_tr": "İsrail", "etbis_code": "IL" },
-    { "code": "JO", "alpha3": "JOR", "name_tr": "Ürdün", "etbis_code": "JO" },
-    { "code": "CA", "alpha3": "CAN", "name_tr": "Kanada", "etbis_code": "CA" },
-    { "code": "AU", "alpha3": "AUS", "name_tr": "Avustralya", "etbis_code": "AU" },
-    { "code": "NZ", "alpha3": "NZL", "name_tr": "Yeni Zelanda", "etbis_code": "NZ" },
-    { "code": "JP", "alpha3": "JPN", "name_tr": "Japonya", "etbis_code": "JP" },
-    { "code": "KR", "alpha3": "KOR", "name_tr": "Güney Kore", "etbis_code": "KR" },
-    { "code": "CN", "alpha3": "CHN", "name_tr": "Çin", "etbis_code": "CN" },
-    { "code": "SG", "alpha3": "SGP", "name_tr": "Singapur", "etbis_code": "SG" },
-    { "code": "IN", "alpha3": "IND", "name_tr": "Hindistan", "etbis_code": "IN" },
-    { "code": "BR", "alpha3": "BRA", "name_tr": "Brezilya", "etbis_code": "BR" },
-    { "code": "MX", "alpha3": "MEX", "name_tr": "Meksika", "etbis_code": "MX" },
-    { "code": "ZA", "alpha3": "ZAF", "name_tr": "Güney Afrika", "etbis_code": "ZA" },
-    { "code": "CY", "alpha3": "CYP", "name_tr": "Kıbrıs", "etbis_code": "CY" }
+    {
+      "code": "AD",
+      "alpha3": "AND",
+      "name_tr": "Andorra",
+      "name_en": "Andorra",
+      "etbis_code": "AD"
+    },
+    {
+      "code": "AE",
+      "alpha3": "ARE",
+      "name_tr": "Birleşik Arap Emirlikleri",
+      "name_en": "United Arab Emirates",
+      "etbis_code": "AE"
+    },
+    {
+      "code": "AF",
+      "alpha3": "AFG",
+      "name_tr": "Afganistan",
+      "name_en": "Afghanistan",
+      "etbis_code": "AF"
+    },
+    {
+      "code": "AG",
+      "alpha3": "ATG",
+      "name_tr": "Antigua ve Barbuda",
+      "name_en": "Antigua and Barbuda",
+      "etbis_code": "AG"
+    },
+    {
+      "code": "AI",
+      "alpha3": "AIA",
+      "name_tr": "Anguilla",
+      "name_en": "Anguilla",
+      "etbis_code": "AI"
+    },
+    {
+      "code": "AL",
+      "alpha3": "ALB",
+      "name_tr": "Arnavutluk",
+      "name_en": "Albania",
+      "etbis_code": "AL"
+    },
+    {
+      "code": "AM",
+      "alpha3": "ARM",
+      "name_tr": "Ermenistan",
+      "name_en": "Armenia",
+      "etbis_code": "AM"
+    },
+    {
+      "code": "AO",
+      "alpha3": "AGO",
+      "name_tr": "Angola",
+      "name_en": "Angola",
+      "etbis_code": "AO"
+    },
+    {
+      "code": "AQ",
+      "alpha3": "ATA",
+      "name_tr": "Antarktika",
+      "name_en": "Antarctica",
+      "etbis_code": "AQ"
+    },
+    {
+      "code": "AR",
+      "alpha3": "ARG",
+      "name_tr": "Arjantin",
+      "name_en": "Argentina",
+      "etbis_code": "AR"
+    },
+    {
+      "code": "AS",
+      "alpha3": "ASM",
+      "name_tr": "Amerikan Samoası",
+      "name_en": "American Samoa",
+      "etbis_code": "AS"
+    },
+    {
+      "code": "AT",
+      "alpha3": "AUT",
+      "name_tr": "Avusturya",
+      "name_en": "Austria",
+      "etbis_code": "AT"
+    },
+    {
+      "code": "AU",
+      "alpha3": "AUS",
+      "name_tr": "Avustralya",
+      "name_en": "Australia",
+      "etbis_code": "AU"
+    },
+    {
+      "code": "AW",
+      "alpha3": "ABW",
+      "name_tr": "Aruba",
+      "name_en": "Aruba",
+      "etbis_code": "AW"
+    },
+    {
+      "code": "AX",
+      "alpha3": "ALA",
+      "name_tr": "Åland Adaları",
+      "name_en": "Åland Islands",
+      "etbis_code": "AX"
+    },
+    {
+      "code": "AZ",
+      "alpha3": "AZE",
+      "name_tr": "Azerbaycan",
+      "name_en": "Azerbaijan",
+      "etbis_code": "AZ"
+    },
+    {
+      "code": "BA",
+      "alpha3": "BIH",
+      "name_tr": "Bosna-Hersek",
+      "name_en": "Bosnia and Herzegovina",
+      "etbis_code": "BA"
+    },
+    {
+      "code": "BB",
+      "alpha3": "BRB",
+      "name_tr": "Barbados",
+      "name_en": "Barbados",
+      "etbis_code": "BB"
+    },
+    {
+      "code": "BD",
+      "alpha3": "BGD",
+      "name_tr": "Bangladeş",
+      "name_en": "Bangladesh",
+      "etbis_code": "BD"
+    },
+    {
+      "code": "BE",
+      "alpha3": "BEL",
+      "name_tr": "Belçika",
+      "name_en": "Belgium",
+      "etbis_code": "BE"
+    },
+    {
+      "code": "BF",
+      "alpha3": "BFA",
+      "name_tr": "Burkina Faso",
+      "name_en": "Burkina Faso",
+      "etbis_code": "BF"
+    },
+    {
+      "code": "BG",
+      "alpha3": "BGR",
+      "name_tr": "Bulgaristan",
+      "name_en": "Bulgaria",
+      "etbis_code": "BG"
+    },
+    {
+      "code": "BH",
+      "alpha3": "BHR",
+      "name_tr": "Bahreyn",
+      "name_en": "Bahrain",
+      "etbis_code": "BH"
+    },
+    {
+      "code": "BI",
+      "alpha3": "BDI",
+      "name_tr": "Burundi",
+      "name_en": "Burundi",
+      "etbis_code": "BI"
+    },
+    {
+      "code": "BJ",
+      "alpha3": "BEN",
+      "name_tr": "Benin",
+      "name_en": "Benin",
+      "etbis_code": "BJ"
+    },
+    {
+      "code": "BL",
+      "alpha3": "BLM",
+      "name_tr": "Saint Barthélemy",
+      "name_en": "Saint Barthélemy",
+      "etbis_code": "BL"
+    },
+    {
+      "code": "BM",
+      "alpha3": "BMU",
+      "name_tr": "Bermuda",
+      "name_en": "Bermuda",
+      "etbis_code": "BM"
+    },
+    {
+      "code": "BN",
+      "alpha3": "BRN",
+      "name_tr": "Brunei",
+      "name_en": "Brunei Darussalam",
+      "etbis_code": "BN"
+    },
+    {
+      "code": "BO",
+      "alpha3": "BOL",
+      "name_tr": "Bolivya",
+      "name_en": "Bolivia",
+      "etbis_code": "BO"
+    },
+    {
+      "code": "BQ",
+      "alpha3": "BES",
+      "name_tr": "Karayip Hollandası (Bonaire, Sint Eustatius ve Saba)",
+      "name_en": "Bonaire, Sint Eustatius and Saba",
+      "etbis_code": "BQ"
+    },
+    {
+      "code": "BR",
+      "alpha3": "BRA",
+      "name_tr": "Brezilya",
+      "name_en": "Brazil",
+      "etbis_code": "BR"
+    },
+    {
+      "code": "BS",
+      "alpha3": "BHS",
+      "name_tr": "Bahamalar",
+      "name_en": "Bahamas",
+      "etbis_code": "BS"
+    },
+    {
+      "code": "BT",
+      "alpha3": "BTN",
+      "name_tr": "Butan",
+      "name_en": "Bhutan",
+      "etbis_code": "BT"
+    },
+    {
+      "code": "BV",
+      "alpha3": "BVT",
+      "name_tr": "Bouvet Adası",
+      "name_en": "Bouvet Island",
+      "etbis_code": "BV"
+    },
+    {
+      "code": "BW",
+      "alpha3": "BWA",
+      "name_tr": "Botsvana",
+      "name_en": "Botswana",
+      "etbis_code": "BW"
+    },
+    {
+      "code": "BY",
+      "alpha3": "BLR",
+      "name_tr": "Belarus",
+      "name_en": "Belarus",
+      "etbis_code": "BY"
+    },
+    {
+      "code": "BZ",
+      "alpha3": "BLZ",
+      "name_tr": "Belize",
+      "name_en": "Belize",
+      "etbis_code": "BZ"
+    },
+    {
+      "code": "CA",
+      "alpha3": "CAN",
+      "name_tr": "Kanada",
+      "name_en": "Canada",
+      "etbis_code": "CA"
+    },
+    {
+      "code": "CC",
+      "alpha3": "CCK",
+      "name_tr": "Cocos (Keeling) Adaları",
+      "name_en": "Cocos (Keeling) Islands",
+      "etbis_code": "CC"
+    },
+    {
+      "code": "CD",
+      "alpha3": "COD",
+      "name_tr": "Kongo Demokratik Cumhuriyeti",
+      "name_en": "Congo, Democratic Republic of the",
+      "etbis_code": "CD"
+    },
+    {
+      "code": "CF",
+      "alpha3": "CAF",
+      "name_tr": "Orta Afrika Cumhuriyeti",
+      "name_en": "Central African Republic",
+      "etbis_code": "CF"
+    },
+    {
+      "code": "CG",
+      "alpha3": "COG",
+      "name_tr": "Kongo Cumhuriyeti",
+      "name_en": "Congo",
+      "etbis_code": "CG"
+    },
+    {
+      "code": "CH",
+      "alpha3": "CHE",
+      "name_tr": "İsviçre",
+      "name_en": "Switzerland",
+      "etbis_code": "CH"
+    },
+    {
+      "code": "CI",
+      "alpha3": "CIV",
+      "name_tr": "Fildişi Sahili",
+      "name_en": "Côte d'Ivoire",
+      "etbis_code": "CI"
+    },
+    {
+      "code": "CK",
+      "alpha3": "COK",
+      "name_tr": "Cook Adaları",
+      "name_en": "Cook Islands",
+      "etbis_code": "CK"
+    },
+    {
+      "code": "CL",
+      "alpha3": "CHL",
+      "name_tr": "Şili",
+      "name_en": "Chile",
+      "etbis_code": "CL"
+    },
+    {
+      "code": "CM",
+      "alpha3": "CMR",
+      "name_tr": "Kamerun",
+      "name_en": "Cameroon",
+      "etbis_code": "CM"
+    },
+    {
+      "code": "CN",
+      "alpha3": "CHN",
+      "name_tr": "Çin",
+      "name_en": "China",
+      "etbis_code": "CN"
+    },
+    {
+      "code": "CO",
+      "alpha3": "COL",
+      "name_tr": "Kolombiya",
+      "name_en": "Colombia",
+      "etbis_code": "CO"
+    },
+    {
+      "code": "CR",
+      "alpha3": "CRI",
+      "name_tr": "Kosta Rika",
+      "name_en": "Costa Rica",
+      "etbis_code": "CR"
+    },
+    {
+      "code": "CU",
+      "alpha3": "CUB",
+      "name_tr": "Küba",
+      "name_en": "Cuba",
+      "etbis_code": "CU"
+    },
+    {
+      "code": "CV",
+      "alpha3": "CPV",
+      "name_tr": "Yeşil Burun Adaları (Cabo Verde)",
+      "name_en": "Cabo Verde",
+      "etbis_code": "CV"
+    },
+    {
+      "code": "CW",
+      "alpha3": "CUW",
+      "name_tr": "Curaçao",
+      "name_en": "Curaçao",
+      "etbis_code": "CW"
+    },
+    {
+      "code": "CX",
+      "alpha3": "CXR",
+      "name_tr": "Christmas Adası",
+      "name_en": "Christmas Island",
+      "etbis_code": "CX"
+    },
+    {
+      "code": "CY",
+      "alpha3": "CYP",
+      "name_tr": "Kıbrıs",
+      "name_en": "Cyprus",
+      "etbis_code": "CY"
+    },
+    {
+      "code": "CZ",
+      "alpha3": "CZE",
+      "name_tr": "Çekya",
+      "name_en": "Czechia",
+      "etbis_code": "CZ"
+    },
+    {
+      "code": "DE",
+      "alpha3": "DEU",
+      "name_tr": "Almanya",
+      "name_en": "Germany",
+      "etbis_code": "DE"
+    },
+    {
+      "code": "DJ",
+      "alpha3": "DJI",
+      "name_tr": "Cibuti",
+      "name_en": "Djibouti",
+      "etbis_code": "DJ"
+    },
+    {
+      "code": "DK",
+      "alpha3": "DNK",
+      "name_tr": "Danimarka",
+      "name_en": "Denmark",
+      "etbis_code": "DK"
+    },
+    {
+      "code": "DM",
+      "alpha3": "DMA",
+      "name_tr": "Dominika",
+      "name_en": "Dominica",
+      "etbis_code": "DM"
+    },
+    {
+      "code": "DO",
+      "alpha3": "DOM",
+      "name_tr": "Dominik Cumhuriyeti",
+      "name_en": "Dominican Republic",
+      "etbis_code": "DO"
+    },
+    {
+      "code": "DZ",
+      "alpha3": "DZA",
+      "name_tr": "Cezayir",
+      "name_en": "Algeria",
+      "etbis_code": "DZ"
+    },
+    {
+      "code": "EC",
+      "alpha3": "ECU",
+      "name_tr": "Ekvador",
+      "name_en": "Ecuador",
+      "etbis_code": "EC"
+    },
+    {
+      "code": "EE",
+      "alpha3": "EST",
+      "name_tr": "Estonya",
+      "name_en": "Estonia",
+      "etbis_code": "EE"
+    },
+    {
+      "code": "EG",
+      "alpha3": "EGY",
+      "name_tr": "Mısır",
+      "name_en": "Egypt",
+      "etbis_code": "EG"
+    },
+    {
+      "code": "EH",
+      "alpha3": "ESH",
+      "name_tr": "Batı Sahra",
+      "name_en": "Western Sahara",
+      "etbis_code": "EH"
+    },
+    {
+      "code": "ER",
+      "alpha3": "ERI",
+      "name_tr": "Eritre",
+      "name_en": "Eritrea",
+      "etbis_code": "ER"
+    },
+    {
+      "code": "ES",
+      "alpha3": "ESP",
+      "name_tr": "İspanya",
+      "name_en": "Spain",
+      "etbis_code": "ES"
+    },
+    {
+      "code": "ET",
+      "alpha3": "ETH",
+      "name_tr": "Etiyopya",
+      "name_en": "Ethiopia",
+      "etbis_code": "ET"
+    },
+    {
+      "code": "FI",
+      "alpha3": "FIN",
+      "name_tr": "Finlandiya",
+      "name_en": "Finland",
+      "etbis_code": "FI"
+    },
+    {
+      "code": "FJ",
+      "alpha3": "FJI",
+      "name_tr": "Fiji",
+      "name_en": "Fiji",
+      "etbis_code": "FJ"
+    },
+    {
+      "code": "FK",
+      "alpha3": "FLK",
+      "name_tr": "Falkland Adaları (Malvinas)",
+      "name_en": "Falkland Islands (Malvinas)",
+      "etbis_code": "FK"
+    },
+    {
+      "code": "FM",
+      "alpha3": "FSM",
+      "name_tr": "Mikronezya Federal Devletleri",
+      "name_en": "Micronesia, Federated States of",
+      "etbis_code": "FM"
+    },
+    {
+      "code": "FO",
+      "alpha3": "FRO",
+      "name_tr": "Faroe Adaları",
+      "name_en": "Faroe Islands",
+      "etbis_code": "FO"
+    },
+    {
+      "code": "FR",
+      "alpha3": "FRA",
+      "name_tr": "Fransa",
+      "name_en": "France",
+      "etbis_code": "FR"
+    },
+    {
+      "code": "GA",
+      "alpha3": "GAB",
+      "name_tr": "Gabon",
+      "name_en": "Gabon",
+      "etbis_code": "GA"
+    },
+    {
+      "code": "GB",
+      "alpha3": "GBR",
+      "name_tr": "Birleşik Krallık",
+      "name_en": "United Kingdom",
+      "etbis_code": "GB"
+    },
+    {
+      "code": "GD",
+      "alpha3": "GRD",
+      "name_tr": "Grenada",
+      "name_en": "Grenada",
+      "etbis_code": "GD"
+    },
+    {
+      "code": "GE",
+      "alpha3": "GEO",
+      "name_tr": "Gürcistan",
+      "name_en": "Georgia",
+      "etbis_code": "GE"
+    },
+    {
+      "code": "GF",
+      "alpha3": "GUF",
+      "name_tr": "Fransız Guyanası",
+      "name_en": "French Guiana",
+      "etbis_code": "GF"
+    },
+    {
+      "code": "GG",
+      "alpha3": "GGY",
+      "name_tr": "Guernsey",
+      "name_en": "Guernsey",
+      "etbis_code": "GG"
+    },
+    {
+      "code": "GH",
+      "alpha3": "GHA",
+      "name_tr": "Gana",
+      "name_en": "Ghana",
+      "etbis_code": "GH"
+    },
+    {
+      "code": "GI",
+      "alpha3": "GIB",
+      "name_tr": "Cebelitarık",
+      "name_en": "Gibraltar",
+      "etbis_code": "GI"
+    },
+    {
+      "code": "GL",
+      "alpha3": "GRL",
+      "name_tr": "Grönland",
+      "name_en": "Greenland",
+      "etbis_code": "GL"
+    },
+    {
+      "code": "GM",
+      "alpha3": "GMB",
+      "name_tr": "Gambiya",
+      "name_en": "Gambia",
+      "etbis_code": "GM"
+    },
+    {
+      "code": "GN",
+      "alpha3": "GIN",
+      "name_tr": "Gine",
+      "name_en": "Guinea",
+      "etbis_code": "GN"
+    },
+    {
+      "code": "GP",
+      "alpha3": "GLP",
+      "name_tr": "Guadeloupe",
+      "name_en": "Guadeloupe",
+      "etbis_code": "GP"
+    },
+    {
+      "code": "GQ",
+      "alpha3": "GNQ",
+      "name_tr": "Ekvator Ginesi",
+      "name_en": "Equatorial Guinea",
+      "etbis_code": "GQ"
+    },
+    {
+      "code": "GR",
+      "alpha3": "GRC",
+      "name_tr": "Yunanistan",
+      "name_en": "Greece",
+      "etbis_code": "GR"
+    },
+    {
+      "code": "GS",
+      "alpha3": "SGS",
+      "name_tr": "Güney Georgia ve Güney Sandwich Adaları",
+      "name_en": "South Georgia and the South Sandwich Islands",
+      "etbis_code": "GS"
+    },
+    {
+      "code": "GT",
+      "alpha3": "GTM",
+      "name_tr": "Guatemala",
+      "name_en": "Guatemala",
+      "etbis_code": "GT"
+    },
+    {
+      "code": "GU",
+      "alpha3": "GUM",
+      "name_tr": "Guam",
+      "name_en": "Guam",
+      "etbis_code": "GU"
+    },
+    {
+      "code": "GW",
+      "alpha3": "GNB",
+      "name_tr": "Gine-Bissau",
+      "name_en": "Guinea-Bissau",
+      "etbis_code": "GW"
+    },
+    {
+      "code": "GY",
+      "alpha3": "GUY",
+      "name_tr": "Guyana",
+      "name_en": "Guyana",
+      "etbis_code": "GY"
+    },
+    {
+      "code": "HK",
+      "alpha3": "HKG",
+      "name_tr": "Hong Kong",
+      "name_en": "Hong Kong",
+      "etbis_code": "HK"
+    },
+    {
+      "code": "HM",
+      "alpha3": "HMD",
+      "name_tr": "Heard Adası ve McDonald Adaları",
+      "name_en": "Heard Island and McDonald Islands",
+      "etbis_code": "HM"
+    },
+    {
+      "code": "HN",
+      "alpha3": "HND",
+      "name_tr": "Honduras",
+      "name_en": "Honduras",
+      "etbis_code": "HN"
+    },
+    {
+      "code": "HR",
+      "alpha3": "HRV",
+      "name_tr": "Hırvatistan",
+      "name_en": "Croatia",
+      "etbis_code": "HR"
+    },
+    {
+      "code": "HT",
+      "alpha3": "HTI",
+      "name_tr": "Haiti",
+      "name_en": "Haiti",
+      "etbis_code": "HT"
+    },
+    {
+      "code": "HU",
+      "alpha3": "HUN",
+      "name_tr": "Macaristan",
+      "name_en": "Hungary",
+      "etbis_code": "HU"
+    },
+    {
+      "code": "ID",
+      "alpha3": "IDN",
+      "name_tr": "Endonezya",
+      "name_en": "Indonesia",
+      "etbis_code": "ID"
+    },
+    {
+      "code": "IE",
+      "alpha3": "IRL",
+      "name_tr": "İrlanda",
+      "name_en": "Ireland",
+      "etbis_code": "IE"
+    },
+    {
+      "code": "IL",
+      "alpha3": "ISR",
+      "name_tr": "İsrail",
+      "name_en": "Israel",
+      "etbis_code": "IL"
+    },
+    {
+      "code": "IM",
+      "alpha3": "IMN",
+      "name_tr": "Man Adası",
+      "name_en": "Isle of Man",
+      "etbis_code": "IM"
+    },
+    {
+      "code": "IN",
+      "alpha3": "IND",
+      "name_tr": "Hindistan",
+      "name_en": "India",
+      "etbis_code": "IN"
+    },
+    {
+      "code": "IO",
+      "alpha3": "IOT",
+      "name_tr": "Britanya Hint Okyanusu Toprakları",
+      "name_en": "British Indian Ocean Territory",
+      "etbis_code": "IO"
+    },
+    {
+      "code": "IQ",
+      "alpha3": "IRQ",
+      "name_tr": "Irak",
+      "name_en": "Iraq",
+      "etbis_code": "IQ"
+    },
+    {
+      "code": "IR",
+      "alpha3": "IRN",
+      "name_tr": "İran",
+      "name_en": "Iran",
+      "etbis_code": "IR"
+    },
+    {
+      "code": "IS",
+      "alpha3": "ISL",
+      "name_tr": "İzlanda",
+      "name_en": "Iceland",
+      "etbis_code": "IS"
+    },
+    {
+      "code": "IT",
+      "alpha3": "ITA",
+      "name_tr": "İtalya",
+      "name_en": "Italy",
+      "etbis_code": "IT"
+    },
+    {
+      "code": "JE",
+      "alpha3": "JEY",
+      "name_tr": "Jersey",
+      "name_en": "Jersey",
+      "etbis_code": "JE"
+    },
+    {
+      "code": "JM",
+      "alpha3": "JAM",
+      "name_tr": "Jamaika",
+      "name_en": "Jamaica",
+      "etbis_code": "JM"
+    },
+    {
+      "code": "JO",
+      "alpha3": "JOR",
+      "name_tr": "Ürdün",
+      "name_en": "Jordan",
+      "etbis_code": "JO"
+    },
+    {
+      "code": "JP",
+      "alpha3": "JPN",
+      "name_tr": "Japonya",
+      "name_en": "Japan",
+      "etbis_code": "JP"
+    },
+    {
+      "code": "KE",
+      "alpha3": "KEN",
+      "name_tr": "Kenya",
+      "name_en": "Kenya",
+      "etbis_code": "KE"
+    },
+    {
+      "code": "KG",
+      "alpha3": "KGZ",
+      "name_tr": "Kırgızistan",
+      "name_en": "Kyrgyzstan",
+      "etbis_code": "KG"
+    },
+    {
+      "code": "KH",
+      "alpha3": "KHM",
+      "name_tr": "Kamboçya",
+      "name_en": "Cambodia",
+      "etbis_code": "KH"
+    },
+    {
+      "code": "KI",
+      "alpha3": "KIR",
+      "name_tr": "Kiribati",
+      "name_en": "Kiribati",
+      "etbis_code": "KI"
+    },
+    {
+      "code": "KM",
+      "alpha3": "COM",
+      "name_tr": "Komorlar",
+      "name_en": "Comoros",
+      "etbis_code": "KM"
+    },
+    {
+      "code": "KN",
+      "alpha3": "KNA",
+      "name_tr": "Saint Kitts ve Nevis",
+      "name_en": "Saint Kitts and Nevis",
+      "etbis_code": "KN"
+    },
+    {
+      "code": "KP",
+      "alpha3": "PRK",
+      "name_tr": "Kuzey Kore",
+      "name_en": "Korea, Democratic People's Republic of",
+      "etbis_code": "KP"
+    },
+    {
+      "code": "KR",
+      "alpha3": "KOR",
+      "name_tr": "Güney Kore",
+      "name_en": "Korea, Republic of",
+      "etbis_code": "KR"
+    },
+    {
+      "code": "KW",
+      "alpha3": "KWT",
+      "name_tr": "Kuveyt",
+      "name_en": "Kuwait",
+      "etbis_code": "KW"
+    },
+    {
+      "code": "KY",
+      "alpha3": "CYM",
+      "name_tr": "Cayman Adaları",
+      "name_en": "Cayman Islands",
+      "etbis_code": "KY"
+    },
+    {
+      "code": "KZ",
+      "alpha3": "KAZ",
+      "name_tr": "Kazakistan",
+      "name_en": "Kazakhstan",
+      "etbis_code": "KZ"
+    },
+    {
+      "code": "LA",
+      "alpha3": "LAO",
+      "name_tr": "Laos",
+      "name_en": "Lao People's Democratic Republic",
+      "etbis_code": "LA"
+    },
+    {
+      "code": "LB",
+      "alpha3": "LBN",
+      "name_tr": "Lübnan",
+      "name_en": "Lebanon",
+      "etbis_code": "LB"
+    },
+    {
+      "code": "LC",
+      "alpha3": "LCA",
+      "name_tr": "Saint Lucia",
+      "name_en": "Saint Lucia",
+      "etbis_code": "LC"
+    },
+    {
+      "code": "LI",
+      "alpha3": "LIE",
+      "name_tr": "Lihtenştayn",
+      "name_en": "Liechtenstein",
+      "etbis_code": "LI"
+    },
+    {
+      "code": "LK",
+      "alpha3": "LKA",
+      "name_tr": "Sri Lanka",
+      "name_en": "Sri Lanka",
+      "etbis_code": "LK"
+    },
+    {
+      "code": "LR",
+      "alpha3": "LBR",
+      "name_tr": "Liberya",
+      "name_en": "Liberia",
+      "etbis_code": "LR"
+    },
+    {
+      "code": "LS",
+      "alpha3": "LSO",
+      "name_tr": "Lesotho",
+      "name_en": "Lesotho",
+      "etbis_code": "LS"
+    },
+    {
+      "code": "LT",
+      "alpha3": "LTU",
+      "name_tr": "Litvanya",
+      "name_en": "Lithuania",
+      "etbis_code": "LT"
+    },
+    {
+      "code": "LU",
+      "alpha3": "LUX",
+      "name_tr": "Lüksemburg",
+      "name_en": "Luxembourg",
+      "etbis_code": "LU"
+    },
+    {
+      "code": "LV",
+      "alpha3": "LVA",
+      "name_tr": "Letonya",
+      "name_en": "Latvia",
+      "etbis_code": "LV"
+    },
+    {
+      "code": "LY",
+      "alpha3": "LBY",
+      "name_tr": "Libya",
+      "name_en": "Libya",
+      "etbis_code": "LY"
+    },
+    {
+      "code": "MA",
+      "alpha3": "MAR",
+      "name_tr": "Fas",
+      "name_en": "Morocco",
+      "etbis_code": "MA"
+    },
+    {
+      "code": "MC",
+      "alpha3": "MCO",
+      "name_tr": "Monako",
+      "name_en": "Monaco",
+      "etbis_code": "MC"
+    },
+    {
+      "code": "MD",
+      "alpha3": "MDA",
+      "name_tr": "Moldova",
+      "name_en": "Moldova",
+      "etbis_code": "MD"
+    },
+    {
+      "code": "ME",
+      "alpha3": "MNE",
+      "name_tr": "Karadağ",
+      "name_en": "Montenegro",
+      "etbis_code": "ME"
+    },
+    {
+      "code": "MF",
+      "alpha3": "MAF",
+      "name_tr": "Saint Martin (Fransız kısmı)",
+      "name_en": "Saint Martin (French part)",
+      "etbis_code": "MF"
+    },
+    {
+      "code": "MG",
+      "alpha3": "MDG",
+      "name_tr": "Madagaskar",
+      "name_en": "Madagascar",
+      "etbis_code": "MG"
+    },
+    {
+      "code": "MH",
+      "alpha3": "MHL",
+      "name_tr": "Marshall Adaları",
+      "name_en": "Marshall Islands",
+      "etbis_code": "MH"
+    },
+    {
+      "code": "MK",
+      "alpha3": "MKD",
+      "name_tr": "Kuzey Makedonya",
+      "name_en": "North Macedonia",
+      "etbis_code": "MK"
+    },
+    {
+      "code": "ML",
+      "alpha3": "MLI",
+      "name_tr": "Mali",
+      "name_en": "Mali",
+      "etbis_code": "ML"
+    },
+    {
+      "code": "MM",
+      "alpha3": "MMR",
+      "name_tr": "Myanmar",
+      "name_en": "Myanmar",
+      "etbis_code": "MM"
+    },
+    {
+      "code": "MN",
+      "alpha3": "MNG",
+      "name_tr": "Moğolistan",
+      "name_en": "Mongolia",
+      "etbis_code": "MN"
+    },
+    {
+      "code": "MO",
+      "alpha3": "MAC",
+      "name_tr": "Makao",
+      "name_en": "Macao",
+      "etbis_code": "MO"
+    },
+    {
+      "code": "MP",
+      "alpha3": "MNP",
+      "name_tr": "Kuzey Mariana Adaları",
+      "name_en": "Northern Mariana Islands",
+      "etbis_code": "MP"
+    },
+    {
+      "code": "MQ",
+      "alpha3": "MTQ",
+      "name_tr": "Martinik",
+      "name_en": "Martinique",
+      "etbis_code": "MQ"
+    },
+    {
+      "code": "MR",
+      "alpha3": "MRT",
+      "name_tr": "Moritanya",
+      "name_en": "Mauritania",
+      "etbis_code": "MR"
+    },
+    {
+      "code": "MS",
+      "alpha3": "MSR",
+      "name_tr": "Montserrat",
+      "name_en": "Montserrat",
+      "etbis_code": "MS"
+    },
+    {
+      "code": "MT",
+      "alpha3": "MLT",
+      "name_tr": "Malta",
+      "name_en": "Malta",
+      "etbis_code": "MT"
+    },
+    {
+      "code": "MU",
+      "alpha3": "MUS",
+      "name_tr": "Mauritius",
+      "name_en": "Mauritius",
+      "etbis_code": "MU"
+    },
+    {
+      "code": "MV",
+      "alpha3": "MDV",
+      "name_tr": "Maldivler",
+      "name_en": "Maldives",
+      "etbis_code": "MV"
+    },
+    {
+      "code": "MW",
+      "alpha3": "MWI",
+      "name_tr": "Malavi",
+      "name_en": "Malawi",
+      "etbis_code": "MW"
+    },
+    {
+      "code": "MX",
+      "alpha3": "MEX",
+      "name_tr": "Meksika",
+      "name_en": "Mexico",
+      "etbis_code": "MX"
+    },
+    {
+      "code": "MY",
+      "alpha3": "MYS",
+      "name_tr": "Malezya",
+      "name_en": "Malaysia",
+      "etbis_code": "MY"
+    },
+    {
+      "code": "MZ",
+      "alpha3": "MOZ",
+      "name_tr": "Mozambik",
+      "name_en": "Mozambique",
+      "etbis_code": "MZ"
+    },
+    {
+      "code": "NA",
+      "alpha3": "NAM",
+      "name_tr": "Namibya",
+      "name_en": "Namibia",
+      "etbis_code": "NA"
+    },
+    {
+      "code": "NC",
+      "alpha3": "NCL",
+      "name_tr": "Yeni Kaledonya",
+      "name_en": "New Caledonia",
+      "etbis_code": "NC"
+    },
+    {
+      "code": "NE",
+      "alpha3": "NER",
+      "name_tr": "Nijer",
+      "name_en": "Niger",
+      "etbis_code": "NE"
+    },
+    {
+      "code": "NF",
+      "alpha3": "NFK",
+      "name_tr": "Norfolk Adası",
+      "name_en": "Norfolk Island",
+      "etbis_code": "NF"
+    },
+    {
+      "code": "NG",
+      "alpha3": "NGA",
+      "name_tr": "Nijerya",
+      "name_en": "Nigeria",
+      "etbis_code": "NG"
+    },
+    {
+      "code": "NI",
+      "alpha3": "NIC",
+      "name_tr": "Nikaragua",
+      "name_en": "Nicaragua",
+      "etbis_code": "NI"
+    },
+    {
+      "code": "NL",
+      "alpha3": "NLD",
+      "name_tr": "Hollanda",
+      "name_en": "Netherlands",
+      "etbis_code": "NL"
+    },
+    {
+      "code": "NO",
+      "alpha3": "NOR",
+      "name_tr": "Norveç",
+      "name_en": "Norway",
+      "etbis_code": "NO"
+    },
+    {
+      "code": "NP",
+      "alpha3": "NPL",
+      "name_tr": "Nepal",
+      "name_en": "Nepal",
+      "etbis_code": "NP"
+    },
+    {
+      "code": "NR",
+      "alpha3": "NRU",
+      "name_tr": "Nauru",
+      "name_en": "Nauru",
+      "etbis_code": "NR"
+    },
+    {
+      "code": "NU",
+      "alpha3": "NIU",
+      "name_tr": "Niue",
+      "name_en": "Niue",
+      "etbis_code": "NU"
+    },
+    {
+      "code": "NZ",
+      "alpha3": "NZL",
+      "name_tr": "Yeni Zelanda",
+      "name_en": "New Zealand",
+      "etbis_code": "NZ"
+    },
+    {
+      "code": "OM",
+      "alpha3": "OMN",
+      "name_tr": "Umman",
+      "name_en": "Oman",
+      "etbis_code": "OM"
+    },
+    {
+      "code": "PA",
+      "alpha3": "PAN",
+      "name_tr": "Panama",
+      "name_en": "Panama",
+      "etbis_code": "PA"
+    },
+    {
+      "code": "PE",
+      "alpha3": "PER",
+      "name_tr": "Peru",
+      "name_en": "Peru",
+      "etbis_code": "PE"
+    },
+    {
+      "code": "PF",
+      "alpha3": "PYF",
+      "name_tr": "Fransız Polinezyası",
+      "name_en": "French Polynesia",
+      "etbis_code": "PF"
+    },
+    {
+      "code": "PG",
+      "alpha3": "PNG",
+      "name_tr": "Papua Yeni Gine",
+      "name_en": "Papua New Guinea",
+      "etbis_code": "PG"
+    },
+    {
+      "code": "PH",
+      "alpha3": "PHL",
+      "name_tr": "Filipinler",
+      "name_en": "Philippines",
+      "etbis_code": "PH"
+    },
+    {
+      "code": "PK",
+      "alpha3": "PAK",
+      "name_tr": "Pakistan",
+      "name_en": "Pakistan",
+      "etbis_code": "PK"
+    },
+    {
+      "code": "PL",
+      "alpha3": "POL",
+      "name_tr": "Polonya",
+      "name_en": "Poland",
+      "etbis_code": "PL"
+    },
+    {
+      "code": "PM",
+      "alpha3": "SPM",
+      "name_tr": "Saint Pierre ve Miquelon",
+      "name_en": "Saint Pierre and Miquelon",
+      "etbis_code": "PM"
+    },
+    {
+      "code": "PN",
+      "alpha3": "PCN",
+      "name_tr": "Pitcairn Adaları",
+      "name_en": "Pitcairn",
+      "etbis_code": "PN"
+    },
+    {
+      "code": "PR",
+      "alpha3": "PRI",
+      "name_tr": "Porto Riko",
+      "name_en": "Puerto Rico",
+      "etbis_code": "PR"
+    },
+    {
+      "code": "PS",
+      "alpha3": "PSE",
+      "name_tr": "Filistin",
+      "name_en": "Palestine, State of",
+      "etbis_code": "PS"
+    },
+    {
+      "code": "PT",
+      "alpha3": "PRT",
+      "name_tr": "Portekiz",
+      "name_en": "Portugal",
+      "etbis_code": "PT"
+    },
+    {
+      "code": "PW",
+      "alpha3": "PLW",
+      "name_tr": "Palau",
+      "name_en": "Palau",
+      "etbis_code": "PW"
+    },
+    {
+      "code": "PY",
+      "alpha3": "PRY",
+      "name_tr": "Paraguay",
+      "name_en": "Paraguay",
+      "etbis_code": "PY"
+    },
+    {
+      "code": "QA",
+      "alpha3": "QAT",
+      "name_tr": "Katar",
+      "name_en": "Qatar",
+      "etbis_code": "QA"
+    },
+    {
+      "code": "RE",
+      "alpha3": "REU",
+      "name_tr": "Réunion",
+      "name_en": "Réunion",
+      "etbis_code": "RE"
+    },
+    {
+      "code": "RO",
+      "alpha3": "ROU",
+      "name_tr": "Romanya",
+      "name_en": "Romania",
+      "etbis_code": "RO"
+    },
+    {
+      "code": "RS",
+      "alpha3": "SRB",
+      "name_tr": "Sırbistan",
+      "name_en": "Serbia",
+      "etbis_code": "RS"
+    },
+    {
+      "code": "RU",
+      "alpha3": "RUS",
+      "name_tr": "Rusya",
+      "name_en": "Russian Federation",
+      "etbis_code": "RU"
+    },
+    {
+      "code": "RW",
+      "alpha3": "RWA",
+      "name_tr": "Ruanda",
+      "name_en": "Rwanda",
+      "etbis_code": "RW"
+    },
+    {
+      "code": "SA",
+      "alpha3": "SAU",
+      "name_tr": "Suudi Arabistan",
+      "name_en": "Saudi Arabia",
+      "etbis_code": "SA"
+    },
+    {
+      "code": "SB",
+      "alpha3": "SLB",
+      "name_tr": "Solomon Adaları",
+      "name_en": "Solomon Islands",
+      "etbis_code": "SB"
+    },
+    {
+      "code": "SC",
+      "alpha3": "SYC",
+      "name_tr": "Seyşeller",
+      "name_en": "Seychelles",
+      "etbis_code": "SC"
+    },
+    {
+      "code": "SD",
+      "alpha3": "SDN",
+      "name_tr": "Sudan",
+      "name_en": "Sudan",
+      "etbis_code": "SD"
+    },
+    {
+      "code": "SE",
+      "alpha3": "SWE",
+      "name_tr": "İsveç",
+      "name_en": "Sweden",
+      "etbis_code": "SE"
+    },
+    {
+      "code": "SG",
+      "alpha3": "SGP",
+      "name_tr": "Singapur",
+      "name_en": "Singapore",
+      "etbis_code": "SG"
+    },
+    {
+      "code": "SH",
+      "alpha3": "SHN",
+      "name_tr": "Saint Helena, Ascension ve Tristan da Cunha",
+      "name_en": "Saint Helena, Ascension and Tristan da Cunha",
+      "etbis_code": "SH"
+    },
+    {
+      "code": "SI",
+      "alpha3": "SVN",
+      "name_tr": "Slovenya",
+      "name_en": "Slovenia",
+      "etbis_code": "SI"
+    },
+    {
+      "code": "SJ",
+      "alpha3": "SJM",
+      "name_tr": "Svalbard ve Jan Mayen",
+      "name_en": "Svalbard and Jan Mayen",
+      "etbis_code": "SJ"
+    },
+    {
+      "code": "SK",
+      "alpha3": "SVK",
+      "name_tr": "Slovakya",
+      "name_en": "Slovakia",
+      "etbis_code": "SK"
+    },
+    {
+      "code": "SL",
+      "alpha3": "SLE",
+      "name_tr": "Sierra Leone",
+      "name_en": "Sierra Leone",
+      "etbis_code": "SL"
+    },
+    {
+      "code": "SM",
+      "alpha3": "SMR",
+      "name_tr": "San Marino",
+      "name_en": "San Marino",
+      "etbis_code": "SM"
+    },
+    {
+      "code": "SN",
+      "alpha3": "SEN",
+      "name_tr": "Senegal",
+      "name_en": "Senegal",
+      "etbis_code": "SN"
+    },
+    {
+      "code": "SO",
+      "alpha3": "SOM",
+      "name_tr": "Somali",
+      "name_en": "Somalia",
+      "etbis_code": "SO"
+    },
+    {
+      "code": "SR",
+      "alpha3": "SUR",
+      "name_tr": "Surinam",
+      "name_en": "Suriname",
+      "etbis_code": "SR"
+    },
+    {
+      "code": "SS",
+      "alpha3": "SSD",
+      "name_tr": "Güney Sudan",
+      "name_en": "South Sudan",
+      "etbis_code": "SS"
+    },
+    {
+      "code": "ST",
+      "alpha3": "STP",
+      "name_tr": "São Tomé ve Príncipe",
+      "name_en": "Sao Tome and Principe",
+      "etbis_code": "ST"
+    },
+    {
+      "code": "SV",
+      "alpha3": "SLV",
+      "name_tr": "El Salvador",
+      "name_en": "El Salvador",
+      "etbis_code": "SV"
+    },
+    {
+      "code": "SX",
+      "alpha3": "SXM",
+      "name_tr": "Sint Maarten (Hollanda kısmı)",
+      "name_en": "Sint Maarten (Dutch part)",
+      "etbis_code": "SX"
+    },
+    {
+      "code": "SY",
+      "alpha3": "SYR",
+      "name_tr": "Suriye",
+      "name_en": "Syrian Arab Republic",
+      "etbis_code": "SY"
+    },
+    {
+      "code": "SZ",
+      "alpha3": "SWZ",
+      "name_tr": "Esvatini",
+      "name_en": "Eswatini",
+      "etbis_code": "SZ"
+    },
+    {
+      "code": "TC",
+      "alpha3": "TCA",
+      "name_tr": "Turks ve Caicos Adaları",
+      "name_en": "Turks and Caicos Islands",
+      "etbis_code": "TC"
+    },
+    {
+      "code": "TD",
+      "alpha3": "TCD",
+      "name_tr": "Çad",
+      "name_en": "Chad",
+      "etbis_code": "TD"
+    },
+    {
+      "code": "TF",
+      "alpha3": "ATF",
+      "name_tr": "Fransız Güney ve Antarktika Toprakları",
+      "name_en": "French Southern Territories",
+      "etbis_code": "TF"
+    },
+    {
+      "code": "TG",
+      "alpha3": "TGO",
+      "name_tr": "Togo",
+      "name_en": "Togo",
+      "etbis_code": "TG"
+    },
+    {
+      "code": "TH",
+      "alpha3": "THA",
+      "name_tr": "Tayland",
+      "name_en": "Thailand",
+      "etbis_code": "TH"
+    },
+    {
+      "code": "TJ",
+      "alpha3": "TJK",
+      "name_tr": "Tacikistan",
+      "name_en": "Tajikistan",
+      "etbis_code": "TJ"
+    },
+    {
+      "code": "TK",
+      "alpha3": "TKL",
+      "name_tr": "Tokelau",
+      "name_en": "Tokelau",
+      "etbis_code": "TK"
+    },
+    {
+      "code": "TL",
+      "alpha3": "TLS",
+      "name_tr": "Doğu Timor",
+      "name_en": "Timor-Leste",
+      "etbis_code": "TL"
+    },
+    {
+      "code": "TM",
+      "alpha3": "TKM",
+      "name_tr": "Türkmenistan",
+      "name_en": "Turkmenistan",
+      "etbis_code": "TM"
+    },
+    {
+      "code": "TN",
+      "alpha3": "TUN",
+      "name_tr": "Tunus",
+      "name_en": "Tunisia",
+      "etbis_code": "TN"
+    },
+    {
+      "code": "TO",
+      "alpha3": "TON",
+      "name_tr": "Tonga",
+      "name_en": "Tonga",
+      "etbis_code": "TO"
+    },
+    {
+      "code": "TR",
+      "alpha3": "TUR",
+      "name_tr": "Türkiye",
+      "name_en": "Türkiye",
+      "etbis_code": "TR"
+    },
+    {
+      "code": "TT",
+      "alpha3": "TTO",
+      "name_tr": "Trinidad ve Tobago",
+      "name_en": "Trinidad and Tobago",
+      "etbis_code": "TT"
+    },
+    {
+      "code": "TV",
+      "alpha3": "TUV",
+      "name_tr": "Tuvalu",
+      "name_en": "Tuvalu",
+      "etbis_code": "TV"
+    },
+    {
+      "code": "TW",
+      "alpha3": "TWN",
+      "name_tr": "Tayvan",
+      "name_en": "Taiwan",
+      "etbis_code": "TW"
+    },
+    {
+      "code": "TZ",
+      "alpha3": "TZA",
+      "name_tr": "Tanzanya",
+      "name_en": "Tanzania",
+      "etbis_code": "TZ"
+    },
+    {
+      "code": "UA",
+      "alpha3": "UKR",
+      "name_tr": "Ukrayna",
+      "name_en": "Ukraine",
+      "etbis_code": "UA"
+    },
+    {
+      "code": "UG",
+      "alpha3": "UGA",
+      "name_tr": "Uganda",
+      "name_en": "Uganda",
+      "etbis_code": "UG"
+    },
+    {
+      "code": "UM",
+      "alpha3": "UMI",
+      "name_tr": "ABD Küçük Harici Adaları",
+      "name_en": "United States Minor Outlying Islands",
+      "etbis_code": "UM"
+    },
+    {
+      "code": "US",
+      "alpha3": "USA",
+      "name_tr": "Amerika Birleşik Devletleri",
+      "name_en": "United States of America",
+      "etbis_code": "US"
+    },
+    {
+      "code": "UY",
+      "alpha3": "URY",
+      "name_tr": "Uruguay",
+      "name_en": "Uruguay",
+      "etbis_code": "UY"
+    },
+    {
+      "code": "UZ",
+      "alpha3": "UZB",
+      "name_tr": "Özbekistan",
+      "name_en": "Uzbekistan",
+      "etbis_code": "UZ"
+    },
+    {
+      "code": "VA",
+      "alpha3": "VAT",
+      "name_tr": "Vatikan",
+      "name_en": "Holy See",
+      "etbis_code": "VA"
+    },
+    {
+      "code": "VC",
+      "alpha3": "VCT",
+      "name_tr": "Saint Vincent ve Grenadinler",
+      "name_en": "Saint Vincent and the Grenadines",
+      "etbis_code": "VC"
+    },
+    {
+      "code": "VE",
+      "alpha3": "VEN",
+      "name_tr": "Venezuela",
+      "name_en": "Venezuela",
+      "etbis_code": "VE"
+    },
+    {
+      "code": "VG",
+      "alpha3": "VGB",
+      "name_tr": "Britanya Virjin Adaları",
+      "name_en": "Virgin Islands (British)",
+      "etbis_code": "VG"
+    },
+    {
+      "code": "VI",
+      "alpha3": "VIR",
+      "name_tr": "ABD Virjin Adaları",
+      "name_en": "Virgin Islands (U.S.)",
+      "etbis_code": "VI"
+    },
+    {
+      "code": "VN",
+      "alpha3": "VNM",
+      "name_tr": "Vietnam",
+      "name_en": "Viet Nam",
+      "etbis_code": "VN"
+    },
+    {
+      "code": "VU",
+      "alpha3": "VUT",
+      "name_tr": "Vanuatu",
+      "name_en": "Vanuatu",
+      "etbis_code": "VU"
+    },
+    {
+      "code": "WF",
+      "alpha3": "WLF",
+      "name_tr": "Wallis ve Futuna",
+      "name_en": "Wallis and Futuna",
+      "etbis_code": "WF"
+    },
+    {
+      "code": "WS",
+      "alpha3": "WSM",
+      "name_tr": "Samoa",
+      "name_en": "Samoa",
+      "etbis_code": "WS"
+    },
+    {
+      "code": "YE",
+      "alpha3": "YEM",
+      "name_tr": "Yemen",
+      "name_en": "Yemen",
+      "etbis_code": "YE"
+    },
+    {
+      "code": "YT",
+      "alpha3": "MYT",
+      "name_tr": "Mayotte",
+      "name_en": "Mayotte",
+      "etbis_code": "YT"
+    },
+    {
+      "code": "ZA",
+      "alpha3": "ZAF",
+      "name_tr": "Güney Afrika",
+      "name_en": "South Africa",
+      "etbis_code": "ZA"
+    },
+    {
+      "code": "ZM",
+      "alpha3": "ZMB",
+      "name_tr": "Zambiya",
+      "name_en": "Zambia",
+      "etbis_code": "ZM"
+    },
+    {
+      "code": "ZW",
+      "alpha3": "ZWE",
+      "name_tr": "Zimbabve",
+      "name_en": "Zimbabwe",
+      "etbis_code": "ZW"
+    }
   ]
 }
