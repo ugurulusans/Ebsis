@@ -14,8 +14,7 @@ Bu proje [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) biçimini ve [
   - Composer gerektirmeyen PSR-4 yükleyici: `ebsis-core/src/autoload.php`.
 - **Açık Kaynak & Tek-ZIP Dağıtım:**
   - `LICENSE` (MIT), `CONTRIBUTING.md`, `SECURITY.md`, son kullanıcı dostu 3 adımlı tek-ZIP kurulum rehberli `README.md`.
-  - `.github/workflows/release.yml` (tag push'unda PHP 8.2 testleri + hazır tek-ZIP paketler + `dist/manifest.json` GitHub Release yayını).
-  - `scripts/build-packages.sh` gerçek tek-ZIP üretimi, `autoload.php` iç doğrulaması ve gerçek SHA-256 ile `dist/manifest.json` üretimi.
+  - `scripts/build-packages.sh` gerçek tek-ZIP üretimi, `autoload.php` iç doğrulaması ve gerçek SHA-256 ile `dist/manifest.json` üretimi (yerel PHP testleri sonrası manuel GitHub Release yayını).
   - Destek araçları: `MoneyHelper`, `CsvSanitizer`, `JsonHelper`, `PiiMasker`.
   - Bağımsız çalışabilir doğrulama paketi (`ebsis-core/tests/run.php`) ve PHPUnit yapılandırması.
 - **Platform Adaptörleri (v0.1.0):**

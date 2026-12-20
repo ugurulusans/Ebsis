@@ -10,7 +10,7 @@ Bir güvenlik açığı tespit ederseniz lütfen herkese açık (public) bir Git
 ## 2. Güncelleme ve Bütünlük Politikası (HTTPS & SHA-256)
 
 - `updates/manifest.schema.json` ve `Ebsis\Core\Services\Updater` yalnızca **`https://`** şemasına sahip `download_url` ve `changelog_url` adreslerini kabul eder; `http://` ve `file://` şemaları güvenlik gerekçesiyle reddedilir.
-- Tüm dağıtım paketleri `scripts/build-packages.sh` ve GitHub Actions Release akışı tarafından **SHA-256** özet değerleriyle (`.sha256` ve `manifest.json`) yayımlanır. Kurulum veya otomatik güncelleme öncesinde SHA-256 doğrulaması yapılması zorunludur.
+- Tüm dağıtım paketleri yerel doğrulama ve `scripts/build-packages.sh` paketleme adımı sonrasında **SHA-256** özet değerleriyle (`.sha256` ve `manifest.json`) GitHub Releases üzerinden yayımlanır. Kurulum veya otomatik güncelleme öncesinde SHA-256 doğrulaması yapılması zorunludur.
 - CSV dışa aktarımlarında (`CsvSanitizer` / `CsvExporter`), elektronik tablo yazılımlarında kod çalışmasını önlemek için başlık ve metin hücrelerinde formül enjeksiyonu (DDE: `=`, `+`, `-`, `@`) koruması uygulanır.
 
 ## 3. KVKK ve Kişisel Veri (PII) İlkeleri
