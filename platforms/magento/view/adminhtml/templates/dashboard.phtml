@@ -1,0 +1,323 @@
+<?php
+/** @var \Ebsis\Compliance\Block\Adminhtml\Compliance\Dashboard $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+$stores = $block->getStoreHierarchy();
+$pendingChanges = $block->getPendingChangeEvents();
+$reminders = $block->getUpcomingReminders();
+$archives = $block->getRecentArchives();
+$pkgMeta = $block->getInstalledPackageMeta();
+$lastUpdate = $block->getLastUpdateCheck();
+?>
+<div class="ebsis-compliance-dashboard">
+    <div class="messages">
+        <div class="message message-notice notice">
+            <div>
+                <?= $escaper->escapeHtml(__('No public ETBIS API exists for standard HS filings. Register and update company changes via e-Devlet within 30 days, and upload exported CSV files manually to the ETBIS portal.')) ?>
+            </div>
+        </div>
+        <div class="message message-warning warning">
+            <div>
+                <?= $escaper->escapeHtml(__('ETBIS QR code program ended in August/September 2025. Remove any remaining badges or scripts from CMS blocks, pages, and theme headers/footers.')) ?>
+            </div>
+        </div>
+    </div>
+
+    <div class="page-main-actions">
+        <div class="page-actions">
+            <div class="page-actions-inner">
+                <div class="page-actions-buttons">
+                    <a href="<?= $escaper->escapeUrl($block->getConfigUrl()) ?>" class="action-default scalable">
+                        <span><?= $escaper->escapeHtml(__('ETBIS Settings')) ?></span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <section class="admin__page-section">
+        <div class="admin__page-section-title">
+            <span class="title"><?= $escaper->escapeHtml(__('Multi-Store Scope Summary')) ?> (<?= $escaper->escapeHtml($block->getScopeMode()) ?>)</span>
+        </div>
+        <div class="admin__table-wrapper">
+            <table class="data-table admin__table-primary">
+                <thead>
+                    <tr>
+                        <th><?= $escaper->escapeHtml(__('Store Key')) ?></th>
+                        <th><?= $escaper->escapeHtml(__('Website')) ?></th>
+                        <th><?= $escaper->escapeHtml(__('Store Group')) ?></th>
+                        <th><?= $escaper->escapeHtml(__('Store View')) ?></th>
+                        <th><?= $escaper->escapeHtml(__('ETBIS Role')) ?></th>
+                        <th><?= $escaper->escapeHtml(__('Domain')) ?></th>
+                        <th><?= $escaper->escapeHtml(__('Currency')) ?></th>
+                        <th><?= $escaper->escapeHtml(__('Status')) ?></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($stores as $store): ?>
+                        <tr>
+                            <td><code><?= $escaper->escapeHtml((string) $store['store_key']) ?></code></td>
+                            <td><?= $escaper->escapeHtml((string) $store['website_name']) ?> (<?= $escaper->escapeHtml((string) $store['website_code']) ?>)</td>
+                            <td><?= $escaper->escapeHtml((string) $store['group_name']) ?></td>
+                            <td><?= $escaper->escapeHtml((string) $store['store_name']) ?></td>
+                            <td><strong><?= $escaper->escapeHtml(strtoupper((string) $store['role'])) ?></strong></td>
+                            <td><?= $escaper->escapeHtml((string) $store['domain']) ?></td>
+                            <td><?= $escaper->escapeHtml((string) $store['currency']) ?></td>
+                            <td><?= !empty($store['enabled']) ? $escaper->escapeHtml(__('Enabled')) : $escaper->escapeHtml(__('Disabled')) ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="admin__page-section">
+        <div class="admin__page-section-title">
+            <span class="title"><?= $escaper->escapeHtml(__('Export CSV Report')) ?></span>
+        </div>
+        <form action="<?= $escaper->escapeUrl($block->getExportUrl()) ?>" method="post" class="admin__fieldset">
+            <?= $block->getBlockHtml('formkey') ?>
+            <div class="admin__field">
+                <label class="admin__field-label" for="ebsis_export_store"><span><?= $escaper->escapeHtml(__('Store Scope')) ?></span></label>
+                <div class="admin__field-control">
+                    <select id="ebsis_export_store" name="store_key" class="admin__control-select" required>
+                        <?php foreach ($stores as $store): ?>
+                            <option value="<?= $escaper->escapeHtmlAttr((string) $store['store_key']) ?>">
+                                <?= $escaper->escapeHtml((string) $store['store_key'] . ' — ' . (string) $store['store_name'] . ' [' . strtoupper((string) $store['role']) . ']') ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            </div>
+            <div class="admin__field">
+                <label class="admin__field-label" for="ebsis_export_type"><span><?= $escaper->escapeHtml(__('Report Type')) ?></span></label>
+                <div class="admin__field-control">
+                    <select id="ebsis_export_type" name="report_type" class="admin__control-select">
+                        <option value="hs_export"><?= $escaper->escapeHtml(__('HS Export - Annual Cross-Border (YYYY, March 31)')) ?></option>
+                        <option value="ahs"><?= $escaper->escapeHtml(__('AHS - Monthly Vendors CSV (YYYY-MM)')) ?></option>
+                        <option value="infrastructure"><?= $escaper->escapeHtml(__('Infrastructure - Monthly Sites CSV (YYYY-MM)')) ?></option>
+                    </select>
+                </div>
+            </div>
+            <div class="admin__field">
+                <label class="admin__field-label" for="ebsis_export_period"><span><?= $escaper->escapeHtml(__('Period (YYYY or YYYY-MM)')) ?></span></label>
+                <div class="admin__field-control">
+                    <input id="ebsis_export_period" type="text" name="period" class="admin__control-text"
+                           value="<?= $escaper->escapeHtmlAttr($block->getDefaultExportYear()) ?>"
+                           placeholder="2025 or 2026-11"/>
+                </div>
+            </div>
+            <div class="admin__field">
+                <div class="admin__field-control">
+                    <button type="submit" class="action-primary">
+                        <span><?= $escaper->escapeHtml(__('Export CSV Report')) ?></span>
+                    </button>
+                </div>
+            </div>
+        </form>
+    </section>
+
+    <section class="admin__page-section">
+        <div class="admin__page-section-title">
+            <span class="title"><?= $escaper->escapeHtml(__('Validate CSV')) ?></span>
+        </div>
+        <div class="admin__fieldset">
+            <div class="admin__field">
+                <label class="admin__field-label" for="ebsis_validate_type"><span><?= $escaper->escapeHtml(__('Template Type')) ?></span></label>
+                <div class="admin__field-control">
+                    <select id="ebsis_validate_type" class="admin__control-select">
+                        <option value="hs_export">hs_export (YIL,ULKE_KODU,ODEME_YONTEMI,ISLEM_ADEDI,TOPLAM_TUTAR_TRY)</option>
+                        <option value="ahs">ahs (Monthly Vendors CSV)</option>
+                        <option value="infrastructure">infrastructure (Monthly Sites CSV)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="admin__field">
+                <label class="admin__field-label" for="ebsis_validate_csv"><span><?= $escaper->escapeHtml(__('CSV Content')) ?></span></label>
+                <div class="admin__field-control">
+                    <textarea id="ebsis_validate_csv" rows="6" class="admin__control-textarea"
+                              placeholder="YIL,ULKE_KODU,ODEME_YONTEMI,ISLEM_ADEDI,TOPLAM_TUTAR_TRY"></textarea>
+                </div>
+            </div>
+            <div class="admin__field">
+                <div class="admin__field-control">
+                    <button type="button" id="ebsis_validate_btn" class="action-secondary">
+                        <span><?= $escaper->escapeHtml(__('Validate CSV')) ?></span>
+                    </button>
+                    <pre id="ebsis_validate_result" style="margin-top:12px;display:none;"></pre>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="admin__page-section">
+        <div class="admin__page-section-title">
+            <span class="title"><?= $escaper->escapeHtml(__('Legacy QR Remnant Scanner')) ?></span>
+        </div>
+        <div class="admin__fieldset">
+            <p><?= $escaper->escapeHtml(__('Scans Magento CMS blocks, CMS pages, and Design Header/Footer configuration for deprecated pre-2025 ETBIS QR badges or scripts.')) ?></p>
+            <button type="button" id="ebsis_scan_qr_btn" class="action-secondary">
+                <span><?= $escaper->escapeHtml(__('Scan Legacy QR Remnants')) ?></span>
+            </button>
+            <pre id="ebsis_scan_qr_result" style="margin-top:12px;display:none;"></pre>
+        </div>
+    </section>
+
+    <section class="admin__page-section">
+        <div class="admin__page-section-title">
+            <span class="title"><?= $escaper->escapeHtml(__('Pending 30-Day Change Notifications')) ?> (<?= count($pendingChanges) ?>)</span>
+        </div>
+        <?php if ($pendingChanges === []): ?>
+            <p><?= $escaper->escapeHtml(__('No pending 30-day ETBIS configuration change alerts.')) ?></p>
+        <?php else: ?>
+            <div class="admin__table-wrapper">
+                <table class="data-table admin__table-primary">
+                    <thead>
+                        <tr>
+                            <th><?= $escaper->escapeHtml(__('Store Key')) ?></th>
+                            <th><?= $escaper->escapeHtml(__('Category')) ?></th>
+                            <th><?= $escaper->escapeHtml(__('Field')) ?></th>
+                            <th><?= $escaper->escapeHtml(__('Old Value')) ?></th>
+                            <th><?= $escaper->escapeHtml(__('New Value')) ?></th>
+                            <th><?= $escaper->escapeHtml(__('Due At (UTC)')) ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($pendingChanges as $event): ?>
+                            <tr>
+                                <td><code><?= $escaper->escapeHtml((string) $event['store_key']) ?></code></td>
+                                <td><?= $escaper->escapeHtml((string) $event['category']) ?></td>
+                                <td><?= $escaper->escapeHtml((string) $event['field_name']) ?></td>
+                                <td><?= $escaper->escapeHtml((string) ($event['old_value'] ?? '')) ?></td>
+                                <td><?= $escaper->escapeHtml((string) ($event['new_value'] ?? '')) ?></td>
+                                <td><strong><?= $escaper->escapeHtml((string) ($event['due_at'] ?? '')) ?></strong></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    </section>
+
+    <section class="admin__page-section">
+        <div class="admin__page-section-title">
+            <span class="title"><?= $escaper->escapeHtml(__('Upcoming Compliance Deadlines')) ?> (<?= count($reminders) ?>)</span>
+        </div>
+        <?php if ($reminders === []): ?>
+            <p><?= $escaper->escapeHtml(__('No upcoming CSV or change deadlines for active stores.')) ?></p>
+        <?php else: ?>
+            <div class="admin__table-wrapper">
+                <table class="data-table admin__table-primary">
+                    <thead>
+                        <tr>
+                            <th><?= $escaper->escapeHtml(__('Store Key')) ?></th>
+                            <th><?= $escaper->escapeHtml(__('Title')) ?></th>
+                            <th><?= $escaper->escapeHtml(__('Period')) ?></th>
+                            <th><?= $escaper->escapeHtml(__('Due Date')) ?></th>
+                            <th><?= $escaper->escapeHtml(__('Status')) ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($reminders as $reminder): ?>
+                            <tr>
+                                <td><code><?= $escaper->escapeHtml((string) $reminder['store_key']) ?></code></td>
+                                <td><?= $escaper->escapeHtml((string) $reminder['title']) ?></td>
+                                <td><?= $escaper->escapeHtml((string) $reminder['period_label']) ?></td>
+                                <td><?= $escaper->escapeHtml(substr((string) $reminder['due_at'], 0, 10)) ?></td>
+                                <td><?= $escaper->escapeHtml(strtoupper((string) $reminder['status'])) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    </section>
+
+    <section class="admin__page-section">
+        <div class="admin__page-section-title">
+            <span class="title"><?= $escaper->escapeHtml(__('Module Version & Export Archive')) ?></span>
+        </div>
+        <p>
+            <strong><?= $escaper->escapeHtml((string) ($pkgMeta['package'] ?? 'ebsis/magento2-compliance')) ?></strong>
+            v<?= $escaper->escapeHtml((string) ($pkgMeta['version'] ?? '0.1.0')) ?>
+            <?php if (!empty($lastUpdate['checked_at'])): ?>
+                — <?= $escaper->escapeHtml(__('Last update check:')) ?> <?= $escaper->escapeHtml((string) $lastUpdate['checked_at']) ?>
+                (<?= !empty($lastUpdate['update_available'])
+                    ? $escaper->escapeHtml(__('Update available: %1', (string) ($lastUpdate['latest_version'] ?? '')))
+                    : $escaper->escapeHtml(__('Up to date')) ?>)
+            <?php endif; ?>
+        </p>
+        <?php if ($archives !== []): ?>
+            <div class="admin__table-wrapper">
+                <table class="data-table admin__table-primary">
+                    <thead>
+                        <tr>
+                            <th><?= $escaper->escapeHtml(__('Generated At')) ?></th>
+                            <th><?= $escaper->escapeHtml(__('Store Key')) ?></th>
+                            <th><?= $escaper->escapeHtml(__('Type')) ?></th>
+                            <th><?= $escaper->escapeHtml(__('Period')) ?></th>
+                            <th><?= $escaper->escapeHtml(__('Rows')) ?></th>
+                            <th><?= $escaper->escapeHtml(__('Validation')) ?></th>
+                            <th><?= $escaper->escapeHtml(__('SHA-256')) ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($archives as $archive): ?>
+                            <tr>
+                                <td><?= $escaper->escapeHtml((string) $archive['generated_at']) ?></td>
+                                <td><code><?= $escaper->escapeHtml((string) $archive['store_key']) ?></code></td>
+                                <td><?= $escaper->escapeHtml((string) $archive['report_type']) ?></td>
+                                <td><?= $escaper->escapeHtml((string) $archive['period_label']) ?></td>
+                                <td><?= (int) $archive['row_count'] ?></td>
+                                <td><?= $escaper->escapeHtml((string) $archive['validation_status']) ?></td>
+                                <td><code><?= $escaper->escapeHtml(substr((string) $archive['sha256'], 0, 16)) ?>...</code></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    </section>
+</div>
+
+<script>
+require(['jquery'], function ($) {
+    'use strict';
+
+    $('#ebsis_validate_btn').on('click', function () {
+        var $out = $('#ebsis_validate_result');
+        $out.show().text('Validating...');
+        $.ajax({
+            url: '<?= $escaper->escapeJs($block->getValidateUrl()) ?>',
+            type: 'POST',
+            dataType: 'json',
+            data: {
+                form_key: window.FORM_KEY,
+                report_type: $('#ebsis_validate_type').val(),
+                csv_content: $('#ebsis_validate_csv').val()
+            }
+        }).done(function (resp) {
+            $out.text(JSON.stringify(resp, null, 2));
+        }).fail(function (xhr) {
+            $out.text('Validation request failed: ' + xhr.status);
+        });
+    });
+
+    $('#ebsis_scan_qr_btn').on('click', function () {
+        var $out = $('#ebsis_scan_qr_result');
+        $out.show().text('Scanning CMS blocks, CMS pages, and design config...');
+        $.ajax({
+            url: '<?= $escaper->escapeJs($block->getScanQrUrl()) ?>',
+            type: 'POST',
+            dataType: 'json',
+            data: {
+                form_key: window.FORM_KEY
+            }
+        }).done(function (resp) {
+            $out.text(JSON.stringify(resp, null, 2));
+        }).fail(function (xhr) {
+            $out.text('Legacy QR scan failed: ' + xhr.status);
+        });
+    });
+});
+</script>

@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Cron:etc/crontab.xsd">
+    <group id="default">
+        <job name="ebsis_compliance_check_changes"
+             instance="Ebsis\Compliance\Cron\CheckChangesJob"
+             method="execute">
+            <schedule>15 2 * * *</schedule>
+        </job>
+        <job name="ebsis_compliance_reminders"
+             instance="Ebsis\Compliance\Cron\ComplianceReminderJob"
+             method="execute">
+            <schedule>0 8 * * *</schedule>
+        </job>
+        <job name="ebsis_compliance_check_updates"
+             instance="Ebsis\Compliance\Cron\CheckUpdatesJob"
+             method="execute">
+            <schedule>30 3 * * *</schedule>
+        </job>
+    </group>
+</config>

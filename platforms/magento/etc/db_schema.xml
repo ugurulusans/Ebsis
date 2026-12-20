@@ -1,0 +1,116 @@
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="ebsis_config_snapshot" resource="default" engine="innodb"
+           comment="ETBIS Configuration Snapshots for 30-Day Change Tracking">
+        <column xsi:type="int" name="snapshot_id" unsigned="true" nullable="false" identity="true"
+                comment="Snapshot ID"/>
+        <column xsi:type="smallint" name="website_id" unsigned="true" nullable="false" default="0"
+                comment="Magento Website ID"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" default="0"
+                comment="Magento Store View ID"/>
+        <column xsi:type="varchar" name="store_key" nullable="false" length="128"
+                comment="Normalized Store Key (website:code or store:code)"/>
+        <column xsi:type="varchar" name="snapshot_hash" nullable="false" length="64"
+                comment="SHA-256 Digest of Tracked Compliance Fields"/>
+        <column xsi:type="mediumtext" name="payload_json" nullable="false"
+                comment="JSON Serialized Snapshot Data"/>
+        <column xsi:type="timestamp" name="captured_at" nullable="false" default="CURRENT_TIMESTAMP"
+                comment="Snapshot Capture Timestamp (UTC)"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="snapshot_id"/>
+        </constraint>
+        <index referenceId="EBSIS_CONFIG_SNAPSHOT_STORE_KEY_CAPTURED_AT" indexType="btree">
+            <column name="store_key"/>
+            <column name="captured_at"/>
+        </index>
+        <index referenceId="EBSIS_CONFIG_SNAPSHOT_WEBSITE_STORE" indexType="btree">
+            <column name="website_id"/>
+            <column name="store_id"/>
+        </index>
+    </table>
+
+    <table name="ebsis_change_event" resource="default" engine="innodb"
+           comment="ETBIS Detected Configuration Changes with 30-Day Notification Deadlines">
+        <column xsi:type="int" name="event_id" unsigned="true" nullable="false" identity="true"
+                comment="Change Event ID"/>
+        <column xsi:type="smallint" name="website_id" unsigned="true" nullable="false" default="0"
+                comment="Magento Website ID"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" default="0"
+                comment="Magento Store View ID"/>
+        <column xsi:type="varchar" name="store_key" nullable="false" length="128"
+                comment="Normalized Store Key"/>
+        <column xsi:type="varchar" name="category" nullable="false" length="64"
+                comment="Change Category (kep, payment, shipping, domain, company, role)"/>
+        <column xsi:type="varchar" name="field_name" nullable="false" length="128"
+                comment="Changed Field Identifier"/>
+        <column xsi:type="text" name="old_value" nullable="true"
+                comment="Previous Value"/>
+        <column xsi:type="text" name="new_value" nullable="true"
+                comment="Updated Value"/>
+        <column xsi:type="varchar" name="severity" nullable="false" length="32" default="warning"
+                comment="Severity Level (info, warning, critical)"/>
+        <column xsi:type="varchar" name="status" nullable="false" length="32" default="pending"
+                comment="Notification Status (pending, reported, dismissed)"/>
+        <column xsi:type="timestamp" name="detected_at" nullable="false" default="CURRENT_TIMESTAMP"
+                comment="Detection Timestamp (UTC)"/>
+        <column xsi:type="timestamp" name="due_at" nullable="true"
+                comment="30-Day ETBIS e-Devlet Reporting Deadline (UTC)"/>
+        <column xsi:type="timestamp" name="acknowledged_at" nullable="true"
+                comment="Admin Acknowledgement Timestamp"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="event_id"/>
+        </constraint>
+        <index referenceId="EBSIS_CHANGE_EVENT_STORE_STATUS" indexType="btree">
+            <column name="store_key"/>
+            <column name="status"/>
+        </index>
+        <index referenceId="EBSIS_CHANGE_EVENT_DUE_AT" indexType="btree">
+            <column name="due_at"/>
+        </index>
+        <index referenceId="EBSIS_CHANGE_EVENT_WEBSITE_STORE" indexType="btree">
+            <column name="website_id"/>
+            <column name="store_id"/>
+        </index>
+    </table>
+
+    <table name="ebsis_report_archive" resource="default" engine="innodb"
+           comment="Archive Metadata of Generated ETBIS CSV Reports">
+        <column xsi:type="int" name="archive_id" unsigned="true" nullable="false" identity="true"
+                comment="Report Archive ID"/>
+        <column xsi:type="smallint" name="website_id" unsigned="true" nullable="false" default="0"
+                comment="Magento Website ID"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" default="0"
+                comment="Magento Store View ID"/>
+        <column xsi:type="varchar" name="store_key" nullable="false" length="128"
+                comment="Normalized Store Key"/>
+        <column xsi:type="varchar" name="report_type" nullable="false" length="64"
+                comment="Report Type (hs_export, ahs, infrastructure)"/>
+        <column xsi:type="varchar" name="period_label" nullable="false" length="32"
+                comment="Reporting Period (YYYY or YYYY-MM)"/>
+        <column xsi:type="varchar" name="file_name" nullable="false" length="255"
+                comment="Exported CSV File Name"/>
+        <column xsi:type="varchar" name="sha256" nullable="false" length="64"
+                comment="SHA-256 Checksum of Generated CSV"/>
+        <column xsi:type="int" name="row_count" unsigned="true" nullable="false" default="0"
+                comment="Data Row Count (0 indicates header-only empty period CSV)"/>
+        <column xsi:type="varchar" name="validation_status" nullable="false" length="32" default="valid"
+                comment="CsvValidator Result (valid, warning, invalid)"/>
+        <column xsi:type="mediumtext" name="validation_notes" nullable="true"
+                comment="JSON Validation Findings or Warnings"/>
+        <column xsi:type="timestamp" name="generated_at" nullable="false" default="CURRENT_TIMESTAMP"
+                comment="Generation Timestamp (UTC)"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="archive_id"/>
+        </constraint>
+        <index referenceId="EBSIS_REPORT_ARCHIVE_STORE_PERIOD" indexType="btree">
+            <column name="store_key"/>
+            <column name="report_type"/>
+            <column name="period_label"/>
+        </index>
+        <index referenceId="EBSIS_REPORT_ARCHIVE_WEBSITE_STORE" indexType="btree">
+            <column name="website_id"/>
+            <column name="store_id"/>
+        </index>
+    </table>
+</schema>

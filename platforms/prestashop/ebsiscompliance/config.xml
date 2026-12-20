@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<module>
+    <name>ebsiscompliance</name>
+    <displayName><![CDATA[EBSİS ETBİS Compliance]]></displayName>
+    <version><![CDATA[0.1.0]]></version>
+    <description><![CDATA[ETBİS CSV reporting, 30-day change alerts, and legacy QR cleanup for PrestaShop 8.x/9.x.]]></description>
+    <author><![CDATA[EBSİS]]></author>
+    <tab><![CDATA[administration]]></tab>
+    <is_configurable>1</is_configurable>
+    <need_instance>0</need_instance>
+</module>

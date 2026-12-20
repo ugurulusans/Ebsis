@@ -1,0 +1,63 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <!-- Bind ebsis-core contract interfaces to Magento 2 adapters -->
+    <preference for="Ebsis\Core\Contracts\StoreRepositoryInterface"
+                type="Ebsis\Compliance\Adapter\StoreContextResolver"/>
+    <preference for="Ebsis\Core\Contracts\OrderProviderInterface"
+                type="Ebsis\Compliance\Adapter\OrderRepositoryAdapter"/>
+    <preference for="Ebsis\Core\Contracts\ConfigStorageInterface"
+                type="Ebsis\Compliance\Adapter\ConfigStorageAdapter"/>
+    <preference for="Ebsis\Core\Contracts\ExchangeRateProviderInterface"
+                type="Ebsis\Compliance\Adapter\ExchangeRateAdapter"/>
+    <preference for="Ebsis\Core\Contracts\VendorProviderInterface"
+                type="Ebsis\Compliance\Adapter\VendorProviderAdapter"/>
+    <preference for="Ebsis\Core\Contracts\UpdateFeedClientInterface"
+                type="Ebsis\Compliance\Adapter\UpdateFeedClient"/>
+
+    <!-- Wire ebsis-core services explicitly for Magento DI compilation -->
+    <type name="Ebsis\Core\Services\CrossBorderReportBuilder">
+        <arguments>
+            <argument name="orderProvider" xsi:type="object">Ebsis\Core\Contracts\OrderProviderInterface</argument>
+            <argument name="exchangeRateProvider" xsi:type="object">Ebsis\Core\Contracts\ExchangeRateProviderInterface</argument>
+        </arguments>
+    </type>
+
+    <type name="Ebsis\Core\Services\ChangeDetector">
+        <arguments>
+            <argument name="storage" xsi:type="object">Ebsis\Core\Contracts\ConfigStorageInterface</argument>
+            <argument name="notificationWindowDays" xsi:type="number">30</argument>
+        </arguments>
+    </type>
+
+    <type name="Ebsis\Core\Services\ComplianceCalendar">
+        <arguments>
+            <argument name="codeListLoader" xsi:type="object">Ebsis\Core\Schema\CodeListLoader</argument>
+            <argument name="storage" xsi:type="object">Ebsis\Core\Contracts\ConfigStorageInterface</argument>
+        </arguments>
+    </type>
+
+    <type name="Ebsis\Core\Services\TemplateRegistry">
+        <arguments>
+            <argument name="templatesDirectory" xsi:type="null"/>
+            <argument name="storage" xsi:type="object">Ebsis\Core\Contracts\ConfigStorageInterface</argument>
+        </arguments>
+    </type>
+
+    <type name="Ebsis\Core\Services\Updater">
+        <arguments>
+            <argument name="feedClient" xsi:type="object">Ebsis\Core\Contracts\UpdateFeedClientInterface</argument>
+            <argument name="migrationRunner" xsi:type="null"/>
+        </arguments>
+    </type>
+
+    <!-- Register bin/magento ebsis:* console commands -->
+    <type name="Magento\Framework\Console\CommandListInterface">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="ebsis_compliance_status" xsi:type="object">Ebsis\Compliance\Console\Command\StatusCommand</item>
+                <item name="ebsis_compliance_export_report" xsi:type="object">Ebsis\Compliance\Console\Command\ExportReportCommand</item>
+            </argument>
+        </arguments>
+    </type>
+</config>

@@ -1,0 +1,22 @@
+{
+  "schema_version": "2026.12.1",
+  "updated_at": "2026-12-20",
+  "verification_status": "TODO(verify-from-edevlet)",
+  "source_note": "Turkiye ve sinir otesi e-ticarette yaygin kargo/lojistik saglayicilari. Kesin ETBIS kurum kodlari e-Devlet uzerinden dogrulanmalidir.",
+  "items": [
+    { "code": "YURTICI", "name_tr": "Yurtiçi Kargo", "cross_border": false, "etbis_code": "TODO(verify-from-edevlet)" },
+    { "code": "ARAS", "name_tr": "Aras Kargo", "cross_border": false, "etbis_code": "TODO(verify-from-edevlet)" },
+    { "code": "MNG", "name_tr": "MNG Kargo (DHL eCommerce)", "cross_border": true, "etbis_code": "TODO(verify-from-edevlet)" },
+    { "code": "SURAT", "name_tr": "Sürat Kargo", "cross_border": false, "etbis_code": "TODO(verify-from-edevlet)" },
+    { "code": "PTT", "name_tr": "PTT Kargo", "cross_border": true, "etbis_code": "TODO(verify-from-edevlet)" },
+    { "code": "HEPSIJET", "name_tr": "HepsiJET", "cross_border": false, "etbis_code": "TODO(verify-from-edevlet)" },
+    { "code": "KOLAYGELSIN", "name_tr": "Kolay Gelsin", "cross_border": false, "etbis_code": "TODO(verify-from-edevlet)" },
+    { "code": "UPS", "name_tr": "UPS Türkiye", "cross_border": true, "etbis_code": "TODO(verify-from-edevlet)" },
+    { "code": "DHL", "name_tr": "DHL Express", "cross_border": true, "etbis_code": "TODO(verify-from-edevlet)" },
+    { "code": "FEDEX", "name_tr": "FedEx / TNT", "cross_border": true, "etbis_code": "TODO(verify-from-edevlet)" },
+    { "code": "PTS", "name_tr": "PTS Worldwide Express", "cross_border": true, "etbis_code": "TODO(verify-from-edevlet)" },
+    { "code": "NAVLO", "name_tr": "Navlungo", "cross_border": true, "etbis_code": "TODO(verify-from-edevlet)" },
+    { "code": "SELF_DELIVERY", "name_tr": "Kendi Dağıtım Ağı / Kurye", "cross_border": false, "etbis_code": "TODO(verify-from-edevlet)" },
+    { "code": "DIGITAL", "name_tr": "Dijital Teslimat (Fiziksel Kargo Yok)", "cross_border": true, "etbis_code": "TODO(verify-from-edevlet)" }
+  ]
+}

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  PrestaShop 8.x and 9.x load module Symfony services from config/services.xml or config/services.yml.
+  These definitions stay container-agnostic: constructor arguments are concrete adapter classes that
+  implement ebsis-core contracts. The legacy AdminEbsisComplianceController can also construct the
+  same graph without the container, which keeps PS 8/9 back-office compatibility.
+-->
+<container xmlns="http://symfony.com/schema/dic/services"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://symfony.com/schema/dic/services
+        https://symfony.com/schema/dic/services/services-1.0.xsd">
+    <services>
+        <defaults public="true" autowire="false" autoconfigure="false" />
+
+        <service id="ebsis.prestashop.store_repository"
+                 class="Ebsis\PrestaShop\Adapter\ShopStoreRepository" />
+
+        <service id="ebsis.prestashop.order_provider"
+                 class="Ebsis\PrestaShop\Adapter\PrestaShopOrderProvider" />
+
+        <service id="ebsis.prestashop.config_storage"
+                 class="Ebsis\PrestaShop\Adapter\PrestaShopConfigStorage" />
+
+        <service id="ebsis.prestashop.exchange_rate_provider"
+                 class="Ebsis\PrestaShop\Adapter\PrestaShopExchangeRateProvider" />
+
+        <service id="ebsis.prestashop.vendor_provider"
+                 class="Ebsis\PrestaShop\Adapter\PrestaShopVendorProvider" />
+
+        <service id="ebsis.prestashop.update_feed_client"
+                 class="Ebsis\PrestaShop\Adapter\PrestaShopUpdateFeedClient" />
+
+        <service id="ebsis.prestashop.compliance_manager"
+                 class="Ebsis\PrestaShop\Service\ComplianceManager">
+            <argument type="service" id="ebsis.prestashop.store_repository" />
+            <argument type="service" id="ebsis.prestashop.order_provider" />
+            <argument type="service" id="ebsis.prestashop.config_storage" />
+            <argument type="service" id="ebsis.prestashop.exchange_rate_provider" />
+            <argument type="service" id="ebsis.prestashop.vendor_provider" />
+            <argument type="service" id="ebsis.prestashop.update_feed_client" />
+        </service>
+
+        <service id="Ebsis\PrestaShop\Adapter\ShopStoreRepository"
+                 alias="ebsis.prestashop.store_repository" />
+        <service id="Ebsis\PrestaShop\Adapter\PrestaShopOrderProvider"
+                 alias="ebsis.prestashop.order_provider" />
+        <service id="Ebsis\PrestaShop\Adapter\PrestaShopConfigStorage"
+                 alias="ebsis.prestashop.config_storage" />
+        <service id="Ebsis\PrestaShop\Adapter\PrestaShopExchangeRateProvider"
+                 alias="ebsis.prestashop.exchange_rate_provider" />
+        <service id="Ebsis\PrestaShop\Adapter\PrestaShopVendorProvider"
+                 alias="ebsis.prestashop.vendor_provider" />
+        <service id="Ebsis\PrestaShop\Adapter\PrestaShopUpdateFeedClient"
+                 alias="ebsis.prestashop.update_feed_client" />
+        <service id="Ebsis\PrestaShop\Service\ComplianceManager"
+                 alias="ebsis.prestashop.compliance_manager" />
+    </services>
+</container>

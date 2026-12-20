@@ -1,0 +1,40 @@
+{
+  "schema_version": "2026.12.1",
+  "updated_at": "2026-12-20",
+  "verification_status": "verified",
+  "source_note": "ETBIS yasal bildirim son tarihleri, karekod kaldirilma bilgisi ve 2026/2027 idari para cezasi referans araliklari. Cezalar yillik yeniden degerleme oranina gore guncellenebilir.",
+  "deadlines": {
+    "config_change_days": 30,
+    "cross_border_annual": {
+      "month": 3,
+      "day": 31,
+      "time": "23:59:59",
+      "period_description": "Bir önceki takvim yılı (1 Ocak - 31 Aralık)"
+    },
+    "monthly_csv": {
+      "due_rule": "last_day_of_following_month",
+      "time": "23:59:59",
+      "empty_period_rule": "Veri olmayan dönemlerde yalnızca başlık satırını içeren tek satırlık CSV yüklenir."
+    }
+  },
+  "qr_code_policy": {
+    "deprecated": true,
+    "deprecated_since": "2025-08",
+    "note": "ETBİS karekod uygulaması T.C. Ticaret Bakanlığı tarafından Ağustos/Eylül 2025 itibarıyla sonlandırılmıştır. Eski karekod linkleri çalışmamaktadır; kayıt ve bildirim yükümlülüğü devam etmektedir."
+  },
+  "penalties_reference_try": {
+    "2026": {
+      "min": 143102,
+      "max": 715516,
+      "currency": "TRY",
+      "note": "2026 yılı ETBİS bildirim yükümlülüğüne aykırılık idari para cezası referans aralığı."
+    },
+    "2027": {
+      "effective_from": "2027-01-01",
+      "min": 182927,
+      "max": 914644,
+      "currency": "TRY",
+      "note": "1 Ocak 2027 itibarıyla yürürlükteki idari para cezası referans aralığı."
+    }
+  }
+}

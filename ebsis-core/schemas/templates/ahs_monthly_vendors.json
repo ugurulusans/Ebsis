@@ -1,0 +1,74 @@
+{
+  "template_id": "ahs_monthly_vendors",
+  "schema_version": "2026.12.1",
+  "updated_at": "2026-12-20",
+  "verification_status": "TODO(verify-from-edevlet)",
+  "source_note": "Araci Hizmet Saglayici (AHS) aylik hizmet verilen firmalar CSV sablonu. Kesin sutun dizilimi e-Devlet ornek CSV dosyasiyla override edilebilir.",
+  "applicable_roles": ["ahs"],
+  "delimiter": ",",
+  "include_bom": false,
+  "decimal_separator": ".",
+  "allow_empty_data_rows": true,
+  "columns": [
+    {
+      "key": "period_year",
+      "header": "DONEM_YIL",
+      "type": "integer",
+      "required": true,
+      "min": 2018,
+      "max": 2100
+    },
+    {
+      "key": "period_month",
+      "header": "DONEM_AY",
+      "type": "integer",
+      "required": true,
+      "min": 1,
+      "max": 12
+    },
+    {
+      "key": "vkn_tckn",
+      "header": "VKN_TCKN",
+      "type": "vkn_tckn",
+      "required": true
+    },
+    {
+      "key": "mersis_no",
+      "header": "MERSIS_NO",
+      "type": "string",
+      "required": false
+    },
+    {
+      "key": "trade_name",
+      "header": "UNVAN",
+      "type": "string",
+      "required": true
+    },
+    {
+      "key": "province_code",
+      "header": "IL_KODU",
+      "type": "tr_province_code",
+      "required": true
+    },
+    {
+      "key": "category_code",
+      "header": "KATEGORI_KODU",
+      "type": "string",
+      "required": false
+    },
+    {
+      "key": "gross_volume_try",
+      "header": "ISLEM_HACMI_TRY",
+      "type": "decimal",
+      "required": true,
+      "min": 0
+    },
+    {
+      "key": "order_count",
+      "header": "SIPARIS_ADEDI",
+      "type": "integer",
+      "required": true,
+      "min": 0
+    }
+  ]
+}

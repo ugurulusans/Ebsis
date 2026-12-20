@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <add id="Ebsis_Compliance::root"
+             title="ETBIS Compliance"
+             translate="title"
+             module="Ebsis_Compliance"
+             sortOrder="65"
+             resource="Ebsis_Compliance::root"/>
+        <add id="Ebsis_Compliance::dashboard"
+             title="Compliance Dashboard"
+             translate="title"
+             module="Ebsis_Compliance"
+             sortOrder="10"
+             parent="Ebsis_Compliance::root"
+             action="ebsis/compliance/index"
+             resource="Ebsis_Compliance::dashboard"/>
+        <add id="Ebsis_Compliance::configuration"
+             title="ETBIS Settings"
+             translate="title"
+             module="Ebsis_Compliance"
+             sortOrder="20"
+             parent="Ebsis_Compliance::root"
+             action="adminhtml/system_config/edit/section/ebsis_compliance"
+             resource="Ebsis_Compliance::config"/>
+    </menu>
+</config>

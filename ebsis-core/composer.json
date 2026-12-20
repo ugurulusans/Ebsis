@@ -1,0 +1,37 @@
+{
+    "name": "ebsis/core",
+    "description": "Turkiye ETBIS (Elektronik Ticaret Bilgi Sistemi) uyum, multistore raporlama, CSV uretim/dogrulama, 30 gunluk degisiklik takibi ve guncelleme cekirdegi.",
+    "type": "library",
+    "license": "MIT",
+    "version": "0.1.0",
+    "keywords": [
+        "etbis",
+        "turkiye",
+        "ecommerce",
+        "compliance",
+        "csv",
+        "multistore"
+    ],
+    "require": {
+        "php": ">=8.1"
+    },
+    "suggest": {
+        "ext-json": "JSON sema, kod listesi ve manifest islemleri icin onerilir (PHP 8.1+ cekirdeginde dahili gelir).",
+        "ext-mbstring": "Turkce karakter ve UTF-8 metin islemleri icin onerilir."
+    },
+    "autoload": {
+        "psr-4": {
+            "Ebsis\\Core\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Ebsis\\Core\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "php tests/run.php"
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

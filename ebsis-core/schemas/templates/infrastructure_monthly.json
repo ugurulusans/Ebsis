@@ -1,0 +1,54 @@
+{
+  "template_id": "infrastructure_monthly",
+  "schema_version": "2026.12.1",
+  "updated_at": "2026-12-20",
+  "verification_status": "TODO(verify-from-edevlet)",
+  "source_note": "E-Ticaret Altyapi Saglayici aylik hizmet verilen e-ticaret siteleri CSV sablonu. Kesin sutun adlari e-Devlet ornek CSV dosyasiyla override edilebilir.",
+  "applicable_roles": ["infrastructure"],
+  "delimiter": ",",
+  "include_bom": false,
+  "decimal_separator": ".",
+  "allow_empty_data_rows": true,
+  "columns": [
+    {
+      "key": "period_year",
+      "header": "DONEM_YIL",
+      "type": "integer",
+      "required": true,
+      "min": 2018,
+      "max": 2100
+    },
+    {
+      "key": "period_month",
+      "header": "DONEM_AY",
+      "type": "integer",
+      "required": true,
+      "min": 1,
+      "max": 12
+    },
+    {
+      "key": "client_vkn_tckn",
+      "header": "HIZMET_ALAN_VKN_TCKN",
+      "type": "vkn_tckn",
+      "required": true
+    },
+    {
+      "key": "domain",
+      "header": "ALAN_ADI",
+      "type": "string",
+      "required": true
+    },
+    {
+      "key": "service_start_date",
+      "header": "HIZMET_BASLANGIC_TARIHI",
+      "type": "date",
+      "required": true
+    },
+    {
+      "key": "status",
+      "header": "DURUM",
+      "type": "string",
+      "required": true
+    }
+  ]
+}

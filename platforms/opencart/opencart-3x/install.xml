@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<modification>
+    <name>EBSIS ETBIS Compliance Module (OpenCart 3.x)</name>
+    <code>ebsis_compliance_oc3</code>
+    <version>0.1.0</version>
+    <author>EBSIS</author>
+    <link>https://etbis.ticaret.gov.tr</link>
+
+    <!--
+        Adds an ETBIS Compliance shortcut to the OpenCart 3.x admin sidebar without
+        modifying core files directly. Event hooks for setting change detection are
+        registered via model_setting_event during module install().
+    -->
+    <file path="admin/controller/common/column_left.php">
+        <operation error="log">
+            <search><![CDATA[// Reports]]></search>
+            <add position="before"><![CDATA[
+            // EBSIS ETBIS Compliance
+            if ($this->user->hasPermission('access', 'extension/module/ebsis_compliance')) {
+                $this->load->language('extension/module/ebsis_compliance');
+
+                $data['menus'][] = array(
+                    'id'       => 'menu-ebsis-compliance',
+                    'icon'     => 'fa-shield',
+                    'name'     => $this->language->get('menu_ebsis_compliance'),
+                    'href'     => $this->url->link('extension/module/ebsis_compliance', 'user_token=' . $this->session->data['user_token'], true),
+                    'children' => array()
+                );
+            }
+            ]]></add>
+        </operation>
+    </file>
+</modification>

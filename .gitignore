@@ -1,0 +1,12 @@
+# vendor & build artifacts
+/dist/
+/build/
+/ebsis-core/vendor/
+/platforms/**/vendor/
+/platforms/**/build/
+*.ocmod.zip
+*.zip
+.phpunit.result.cache
+.DS_Store
+Thumbs.db
+*.log

@@ -1,0 +1,21 @@
+.ebsis-dashboard .panel {
+  margin-bottom: 16px;
+}
+
+.ebsis-csv-preview,
+.ebsis-dashboard pre {
+  max-height: 240px;
+  overflow: auto;
+  background: #f8f8f8;
+  padding: 12px;
+}
+
+.ebsis-channel {
+  display: inline-block;
+  width: 140px;
+  margin-right: 8px;
+}
+
+.ebsis-change-warning ul {
+  margin: 8px 0 0;
+}

@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
+    <event name="admin_system_config_changed_section_payment">
+        <observer name="ebsis_compliance_payment_config_changed"
+                  instance="Ebsis\Compliance\Observer\ConfigChangedObserver"/>
+    </event>
+    <event name="admin_system_config_changed_section_carriers">
+        <observer name="ebsis_compliance_carriers_config_changed"
+                  instance="Ebsis\Compliance\Observer\ConfigChangedObserver"/>
+    </event>
+    <event name="admin_system_config_changed_section_ebsis_compliance">
+        <observer name="ebsis_compliance_settings_changed"
+                  instance="Ebsis\Compliance\Observer\ConfigChangedObserver"/>
+    </event>
+    <event name="admin_system_config_changed_section_web">
+        <observer name="ebsis_compliance_web_domain_changed"
+                  instance="Ebsis\Compliance\Observer\ConfigChangedObserver"/>
+    </event>
+</config>

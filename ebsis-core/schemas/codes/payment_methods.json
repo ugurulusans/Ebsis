@@ -1,0 +1,34 @@
+{
+  "schema_version": "2026.12.1",
+  "updated_at": "2026-12-20",
+  "verification_status": "TODO(verify-from-edevlet)",
+  "source_note": "Standart ETBIS odeme yontemi kategorileri ve Turkiye odeme kuruluslari referans listesi. Kesin ETBIS dahili kodlari e-Devlet panelinden dogrulanmalidir.",
+  "items": [
+    { "code": "CREDIT_CARD", "name_tr": "Kredi Kartı", "category": "card", "etbis_code": "TODO(verify-from-edevlet)" },
+    { "code": "DEBIT_CARD", "name_tr": "Banka Kartı", "category": "card", "etbis_code": "TODO(verify-from-edevlet)" },
+    { "code": "BANK_TRANSFER", "name_tr": "Havale / EFT / FAST", "category": "bank", "etbis_code": "TODO(verify-from-edevlet)" },
+    { "code": "PAYMENT_INSTITUTION", "name_tr": "Ödeme ve Elektronik Para Kuruluşu (iyzico, PayTR, Param vb.)", "category": "psp", "etbis_code": "TODO(verify-from-edevlet)" },
+    { "code": "INTERNATIONAL_WALLET", "name_tr": "Uluslararası Ödeme Sistemi (Stripe, PayPal, Klarna vb.)", "category": "international", "etbis_code": "TODO(verify-from-edevlet)" },
+    { "code": "CASH_ON_DELIVERY", "name_tr": "Kapıda Ödeme", "category": "cod", "etbis_code": "TODO(verify-from-edevlet)" },
+    { "code": "SHOPPING_CREDIT", "name_tr": "Alışveriş Kredisi", "category": "credit", "etbis_code": "TODO(verify-from-edevlet)" },
+    { "code": "OTHER", "name_tr": "Diğer", "category": "other", "etbis_code": "TODO(verify-from-edevlet)" }
+  ],
+  "providers_tr_reference": [
+    "iyzico",
+    "PayTR",
+    "ParamPOS",
+    "Sipay",
+    "Craftgate",
+    "Ozan",
+    "Moka",
+    "Hepsipay",
+    "Garanti BBVA Sanal POS",
+    "İş Bankası Sanal POS",
+    "Akbank Sanal POS",
+    "Yapı Kredi Sanal POS",
+    "Ziraat Bankası Sanal POS",
+    "QNB Finansbank Sanal POS",
+    "Stripe",
+    "PayPal"
+  ]
+}

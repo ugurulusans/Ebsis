@@ -1,0 +1,46 @@
+{
+    "name": "ebsis/prestashop-compliance",
+    "description": "ETBIS compliance, CSV reporting, 30-day change tracking, and legacy QR cleanup module for PrestaShop 8.x and 9.x",
+    "type": "prestashop-module",
+    "version": "0.1.0",
+    "license": "MIT",
+    "keywords": [
+        "prestashop",
+        "etbis",
+        "ebsis",
+        "ecommerce-compliance",
+        "turkey",
+        "csv-reporting",
+        "multistore"
+    ],
+    "require": {
+        "php": ">=8.1",
+        "ebsis/core": "^0.1"
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../../../ebsis-core",
+            "options": {
+                "symlink": false
+            }
+        }
+    ],
+    "autoload": {
+        "psr-4": {
+            "Ebsis\\PrestaShop\\": "src/"
+        },
+        "files": [
+            "autoload.php"
+        ]
+    },
+    "extra": {
+        "ebsis": {
+            "platform": "prestashop",
+            "module_name": "ebsiscompliance",
+            "min_platform_version": "8.0.0",
+            "max_platform_version": "9.99.99",
+            "min_core_version": "0.1.0"
+        }
+    }
+}

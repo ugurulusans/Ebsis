@@ -1,0 +1,598 @@
+{{ header }}{{ column_left }}
+<div id="content">
+  <div class="page-header">
+    <div class="container-fluid">
+      <div class="pull-right">
+        <button type="submit" form="form-ebsis-compliance" data-toggle="tooltip" title="{{ button_save }}" class="btn btn-primary">
+          <i class="fa fa-save"></i> {{ button_save }}
+        </button>
+        <a href="{{ cancel }}" data-toggle="tooltip" title="{{ button_cancel }}" class="btn btn-default">
+          <i class="fa fa-reply"></i>
+        </a>
+      </div>
+      <h1>{{ heading_title }}</h1>
+      <ul class="breadcrumb">
+        {% for breadcrumb in breadcrumbs %}
+        <li><a href="{{ breadcrumb.href }}">{{ breadcrumb.text }}</a></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <div class="container-fluid">
+    {% if error_warning %}
+    <div class="alert alert-danger alert-dismissible">
+      <i class="fa fa-exclamation-circle"></i> {{ error_warning }}
+      <button type="button" class="close" data-dismiss="alert">&times;</button>
+    </div>
+    {% endif %}
+
+    {% if success %}
+    <div class="alert alert-success alert-dismissible">
+      <i class="fa fa-check-circle"></i> {{ success }}
+      <button type="button" class="close" data-dismiss="alert">&times;</button>
+    </div>
+    {% endif %}
+
+    {% if not core_available %}
+    <div class="alert alert-warning">
+      <i class="fa fa-warning"></i> <strong>{{ text_core_missing_title }}:</strong> {{ core_error }}
+    </div>
+    {% endif %}
+
+    <div class="alert alert-info">
+      <i class="fa fa-info-circle"></i> <strong>{{ text_regulatory_notice_title }}:</strong> {{ text_regulatory_notice_body }}
+    </div>
+
+    <!-- Multistore Selector -->
+    <div class="panel panel-default">
+      <div class="panel-body">
+        <div class="row">
+          <div class="col-sm-6">
+            <label for="input-store-selector">{{ entry_store_selector }}</label>
+            <select id="input-store-selector" class="form-control">
+              {% for store in stores %}
+              <option value="{{ store.store_id }}" {% if store.store_id == store_id %}selected="selected"{% endif %}>
+                [store_id={{ store.store_id }}] {{ store.name }} {% if store.domain %}({{ store.domain }}){% endif %}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-sm-6 text-right" style="padding-top: 25px;">
+            <span class="label label-primary">OpenCart {{ platform_version }}</span>
+            <span class="label label-default">Module v{{ module_version }}</span>
+            <span class="label label-info">Core v{{ core_version }}</span>
+            <span class="label {% if pending_alert_count > 0 %}label-danger{% else %}label-success{% endif %}">
+              {{ text_pending_alerts }}: {{ pending_alert_count }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel panel-default">
+      <div class="panel-heading">
+        <h3 class="panel-title"><i class="fa fa-shield"></i> {{ text_edit }} (store_id={{ store_id }})</h3>
+      </div>
+      <div class="panel-body">
+        <ul class="nav nav-tabs">
+          <li class="active"><a href="#tab-profile" data-toggle="tab"><i class="fa fa-building"></i> {{ tab_profile }}</a></li>
+          <li>
+            <a href="#tab-alerts" data-toggle="tab">
+              <i class="fa fa-bell"></i> {{ tab_alerts }}
+              {% if pending_alert_count > 0 %}<span class="badge">{{ pending_alert_count }}</span>{% endif %}
+            </a>
+          </li>
+          <li><a href="#tab-reports" data-toggle="tab"><i class="fa fa-file-excel-o"></i> {{ tab_reports }}</a></li>
+          <li><a href="#tab-legacy-qr" data-toggle="tab"><i class="fa fa-search"></i> {{ tab_legacy_qr }}</a></li>
+          <li><a href="#tab-calendar" data-toggle="tab"><i class="fa fa-calendar"></i> {{ tab_calendar }}</a></li>
+          <li><a href="#tab-updates" data-toggle="tab"><i class="fa fa-refresh"></i> {{ tab_updates }}</a></li>
+        </ul>
+
+        <div class="tab-content" style="padding-top: 20px;">
+          <!-- TAB 1: Profile & Settings -->
+          <div class="tab-pane active" id="tab-profile">
+            <form action="{{ action }}" method="post" enctype="multipart/form-data" id="form-ebsis-compliance" class="form-horizontal">
+              <input type="hidden" name="store_id" value="{{ store_id }}" />
+
+              <div class="form-group">
+                <label class="col-sm-3 control-label" for="input-status">{{ entry_status }}</label>
+                <div class="col-sm-9">
+                  <select name="status" id="input-status" class="form-control">
+                    <option value="1" {% if settings.status == '1' %}selected="selected"{% endif %}>{{ text_enabled }}</option>
+                    <option value="0" {% if settings.status != '1' %}selected="selected"{% endif %}>{{ text_disabled }}</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="col-sm-3 control-label" for="input-role">{{ entry_role }}</label>
+                <div class="col-sm-9">
+                  <select name="role" id="input-role" class="form-control">
+                    {% for role_key, role_label in roles %}
+                    <option value="{{ role_key }}" {% if settings.role == role_key %}selected="selected"{% endif %}>{{ role_label }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="col-sm-3 control-label" for="input-company-title">{{ entry_company_title }}</label>
+                <div class="col-sm-9">
+                  <input type="text" name="company_title" value="{{ settings.company_title }}" id="input-company-title" class="form-control" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="col-sm-3 control-label" for="input-vkn">{{ entry_vkn_tckn }}</label>
+                <div class="col-sm-4">
+                  <input type="text" name="vkn_tckn" value="{{ settings.vkn_tckn }}" id="input-vkn" class="form-control" maxlength="11" />
+                </div>
+                <label class="col-sm-2 control-label" for="input-mersis">{{ entry_mersis_no }}</label>
+                <div class="col-sm-3">
+                  <input type="text" name="mersis_no" value="{{ settings.mersis_no }}" id="input-mersis" class="form-control" maxlength="16" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="col-sm-3 control-label" for="input-kep">{{ entry_kep_address }}</label>
+                <div class="col-sm-4">
+                  <input type="text" name="kep_address" value="{{ settings.kep_address }}" id="input-kep" class="form-control" placeholder="sirket@hs01.kep.tr" />
+                </div>
+                <label class="col-sm-2 control-label" for="input-domain">{{ entry_store_domain }}</label>
+                <div class="col-sm-3">
+                  <input type="text" name="store_domain" value="{{ settings.store_domain }}" id="input-domain" class="form-control" placeholder="www.ornek.com" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="col-sm-3 control-label" for="input-payment-providers">{{ entry_payment_providers }}</label>
+                <div class="col-sm-9">
+                  <textarea name="payment_providers" rows="2" id="input-payment-providers" class="form-control">{{ settings.payment_providers }}</textarea>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="col-sm-3 control-label" for="input-cargo-providers">{{ entry_cargo_providers }}</label>
+                <div class="col-sm-9">
+                  <textarea name="cargo_providers" rows="2" id="input-cargo-providers" class="form-control">{{ settings.cargo_providers }}</textarea>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="col-sm-3 control-label" for="input-warehouses">{{ entry_warehouse_addresses }}</label>
+                <div class="col-sm-9">
+                  <textarea name="warehouse_addresses" rows="2" id="input-warehouses" class="form-control">{{ settings.warehouse_addresses }}</textarea>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="col-sm-3 control-label" for="input-banks">{{ entry_bank_accounts }}</label>
+                <div class="col-sm-9">
+                  <textarea name="bank_accounts" rows="2" id="input-banks" class="form-control">{{ settings.bank_accounts }}</textarea>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="col-sm-3 control-label">{{ entry_included_order_statuses }}</label>
+                <div class="col-sm-9">
+                  <div class="well well-sm" style="height: 120px; overflow: auto;">
+                    {% for status in order_statuses %}
+                    <div class="checkbox">
+                      <label>
+                        <input type="checkbox" name="included_order_statuses[]" value="{{ status.order_status_id }}"
+                               {% if status.order_status_id in settings.included_order_statuses %}checked="checked"{% endif %} />
+                        {{ status.name }}
+                      </label>
+                    </div>
+                    {% endfor %}
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="col-sm-3 control-label" for="input-rates">{{ entry_exchange_rate_overrides }}</label>
+                <div class="col-sm-9">
+                  <textarea name="exchange_rate_overrides" rows="2" id="input-rates" class="form-control" placeholder="USD=35.40&#10;EUR=38.10">{{ settings.exchange_rate_overrides }}</textarea>
+                  <p class="help-block">{{ help_exchange_rate_overrides }}</p>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="col-sm-3 control-label" for="input-update-channel">{{ entry_update_channel }}</label>
+                <div class="col-sm-3">
+                  <select name="update_channel" id="input-update-channel" class="form-control">
+                    <option value="stable" {% if settings.update_channel == 'stable' %}selected="selected"{% endif %}>stable</option>
+                    <option value="beta" {% if settings.update_channel == 'beta' %}selected="selected"{% endif %}>beta</option>
+                  </select>
+                </div>
+                <label class="col-sm-2 control-label" for="input-update-feed">{{ entry_update_feed_url }}</label>
+                <div class="col-sm-4">
+                  <input type="url" name="update_feed_url" value="{{ settings.update_feed_url }}" id="input-update-feed" class="form-control" placeholder="https://releases.example.com/ebsis/manifest.json" />
+                </div>
+              </div>
+            </form>
+
+            <hr />
+            <h4>{{ text_snapshot_history }}</h4>
+            <div class="table-responsive">
+              <table class="table table-bordered table-condensed">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>{{ column_role }}</th>
+                    <th>{{ column_hash }}</th>
+                    <th>{{ column_captured_at }}</th>
+                    <th>{{ column_actor }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% if snapshots %}
+                  {% for snap in snapshots %}
+                  <tr>
+                    <td>{{ snap.snapshot_id }}</td>
+                    <td><code>{{ snap.role }}</code></td>
+                    <td><code>{{ snap.snapshot_hash|slice(0, 16) }}...</code></td>
+                    <td>{{ snap.captured_at }}</td>
+                    <td>{{ snap.created_by }}</td>
+                  </tr>
+                  {% endfor %}
+                  {% else %}
+                  <tr><td colspan="5" class="text-center">{{ text_no_results }}</td></tr>
+                  {% endif %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- TAB 2: 30-Day Change Alerts -->
+          <div class="tab-pane" id="tab-alerts">
+            <div class="alert alert-warning">
+              <i class="fa fa-clock-o"></i> {{ text_30day_rule }}
+            </div>
+            <div class="table-responsive">
+              <table class="table table-bordered table-hover">
+                <thead>
+                  <tr>
+                    <th>{{ column_field }}</th>
+                    <th>{{ column_category }}</th>
+                    <th>{{ column_old_value }}</th>
+                    <th>{{ column_new_value }}</th>
+                    <th>{{ column_detected_at }}</th>
+                    <th>{{ column_due_at }}</th>
+                    <th>{{ column_status }}</th>
+                    <th>{{ column_action }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% if change_events %}
+                  {% for ev in change_events %}
+                  <tr id="alert-row-{{ ev.event_id }}">
+                    <td><code>{{ ev.field_key }}</code></td>
+                    <td>{{ ev.category }}</td>
+                    <td>{{ ev.old_value }}</td>
+                    <td><strong>{{ ev.new_value }}</strong></td>
+                    <td>{{ ev.detected_at }}</td>
+                    <td><span class="label label-warning">{{ ev.due_at }}</span></td>
+                    <td>
+                      {% if ev.status == 'pending' %}
+                      <span class="label label-danger">{{ text_status_pending }}</span>
+                      {% else %}
+                      <span class="label label-success">{{ text_status_acknowledged }}</span>
+                      {% endif %}
+                    </td>
+                    <td>
+                      {% if ev.status == 'pending' %}
+                      <button type="button" class="btn btn-xs btn-success btn-ack-alert" data-event-id="{{ ev.event_id }}">
+                        <i class="fa fa-check"></i> {{ button_acknowledge }}
+                      </button>
+                      {% else %}
+                      <small>{{ ev.acknowledged_at }}</small>
+                      {% endif %}
+                    </td>
+                  </tr>
+                  {% endfor %}
+                  {% else %}
+                  <tr><td colspan="8" class="text-center">{{ text_no_alerts }}</td></tr>
+                  {% endif %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- TAB 3: Reports & CSV Export -->
+          <div class="tab-pane" id="tab-reports">
+            <div class="row">
+              <div class="col-sm-4">
+                <label for="input-report-type">{{ entry_report_type }}</label>
+                <select id="input-report-type" class="form-control">
+                  <option value="hs_export_annual">{{ report_hs_export_annual }}</option>
+                  <option value="ahs_monthly">{{ report_ahs_monthly }}</option>
+                  <option value="infrastructure_monthly">{{ report_infrastructure_monthly }}</option>
+                </select>
+              </div>
+              <div class="col-sm-3">
+                <label for="input-report-year">{{ entry_report_year }}</label>
+                <input type="number" id="input-report-year" value="{{ report_year }}" min="2018" max="2100" class="form-control" />
+              </div>
+              <div class="col-sm-3">
+                <label for="input-report-month">{{ entry_report_month }}</label>
+                <input type="month" id="input-report-month" value="{{ report_month }}" class="form-control" />
+              </div>
+              <div class="col-sm-2" style="padding-top: 25px;">
+                <button type="button" id="button-generate-report" class="btn btn-primary btn-block">
+                  <i class="fa fa-cogs"></i> {{ button_generate_csv }}
+                </button>
+              </div>
+            </div>
+
+            <div id="report-result-box" style="margin-top: 15px;"></div>
+
+            <hr />
+            <h4>{{ text_csv_archives }}</h4>
+            <div class="table-responsive">
+              <table class="table table-bordered table-striped">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>{{ column_report_type }}</th>
+                    <th>{{ column_period }}</th>
+                    <th>{{ column_filename }}</th>
+                    <th>{{ column_rows }}</th>
+                    <th>{{ column_validation }}</th>
+                    <th>{{ column_created_at }}</th>
+                    <th>{{ column_action }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% if archives %}
+                  {% for arch in archives %}
+                  <tr>
+                    <td>{{ arch.archive_id }}</td>
+                    <td><code>{{ arch.report_type }}</code></td>
+                    <td>{{ arch.period_label }}</td>
+                    <td>{{ arch.filename }}</td>
+                    <td>{{ arch.row_count }}</td>
+                    <td>
+                      <span class="label {% if arch.validation_status == 'valid' %}label-success{% else %}label-danger{% endif %}">
+                        {{ arch.validation_status }}
+                      </span>
+                    </td>
+                    <td>{{ arch.created_at }}</td>
+                    <td>
+                      <a href="{{ url_download_csv }}&archive_id={{ arch.archive_id }}" class="btn btn-xs btn-primary">
+                        <i class="fa fa-download"></i> CSV
+                      </a>
+                    </td>
+                  </tr>
+                  {% endfor %}
+                  {% else %}
+                  <tr><td colspan="8" class="text-center">{{ text_no_results }}</td></tr>
+                  {% endif %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- TAB 4: Legacy QR Remnant Scanner -->
+          <div class="tab-pane" id="tab-legacy-qr">
+            <div class="alert alert-warning">
+              <i class="fa fa-ban"></i> <strong>{{ text_qr_deprecated_title }}:</strong> {{ text_qr_deprecation_notice }}
+            </div>
+            <p>
+              <button type="button" id="button-scan-legacy-qr" class="btn btn-warning">
+                <i class="fa fa-search"></i> {{ button_scan_legacy_qr }}
+              </button>
+            </p>
+            <div id="legacy-qr-results"></div>
+          </div>
+
+          <!-- TAB 5: Compliance Calendar -->
+          <div class="tab-pane" id="tab-calendar">
+            <div class="table-responsive">
+              <table class="table table-bordered">
+                <thead>
+                  <tr>
+                    <th>{{ column_title }}</th>
+                    <th>{{ column_due_at }}</th>
+                    <th>{{ column_role }}</th>
+                    <th>{{ column_description }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for item in calendar_items %}
+                  <tr>
+                    <td><strong>{{ item.title }}</strong></td>
+                    <td><span class="label label-info">{{ item.due_date }}</span></td>
+                    <td><code>{{ item.role }}</code></td>
+                    <td>{{ item.description }}</td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- TAB 6: Updates & Migrations -->
+          <div class="tab-pane" id="tab-updates">
+            <div class="row">
+              <div class="col-sm-6">
+                <button type="button" id="button-check-update" class="btn btn-info">
+                  <i class="fa fa-cloud-download"></i> {{ button_check_update }}
+                </button>
+                <button type="button" id="button-run-migrations" class="btn btn-default">
+                  <i class="fa fa-database"></i> {{ button_run_migrations }}
+                  {% if pending_migrations %}<span class="badge">{{ pending_migrations|length }}</span>{% endif %}
+                </button>
+              </div>
+            </div>
+            <div id="update-check-result" style="margin-top: 15px;"></div>
+
+            <hr />
+            <h4>{{ text_migration_history }}</h4>
+            <div class="table-responsive">
+              <table class="table table-bordered table-condensed">
+                <thead>
+                  <tr>
+                    <th>{{ column_version }}</th>
+                    <th>{{ column_description }}</th>
+                    <th>{{ column_status }}</th>
+                    <th>{{ column_executed_at }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% if migration_history %}
+                  {% for mig in migration_history %}
+                  <tr>
+                    <td><code>{{ mig.version }}</code></td>
+                    <td>{{ mig.description }}</td>
+                    <td><span class="label {% if mig.status == 'applied' %}label-success{% else %}label-danger{% endif %}">{{ mig.status }}</span></td>
+                    <td>{{ mig.executed_at }}</td>
+                  </tr>
+                  {% endfor %}
+                  {% else %}
+                  <tr><td colspan="4" class="text-center">{{ text_no_results }}</td></tr>
+                  {% endif %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="text/javascript"><!--
+$('#input-store-selector').on('change', function() {
+  var storeId = $(this).val();
+  window.location.href = '{{ store_switch_base_url|replace({"&amp;": "&"}) }}&store_id=' + encodeURIComponent(storeId);
+});
+
+$('.btn-ack-alert').on('click', function() {
+  var btn = $(this);
+  var eventId = btn.data('event-id');
+  $.ajax({
+    url: '{{ url_acknowledge_alert }}',
+    type: 'post',
+    dataType: 'json',
+    data: { event_id: eventId },
+    success: function(json) {
+      if (json.success) {
+        location.reload();
+      } else if (json.error) {
+        alert(json.error);
+      }
+    }
+  });
+});
+
+$('#button-generate-report').on('click', function() {
+  var btn = $(this);
+  btn.prop('disabled', true);
+  $.ajax({
+    url: '{{ url_generate_report }}',
+    type: 'post',
+    dataType: 'json',
+    data: {
+      report_type: $('#input-report-type').val(),
+      year: $('#input-report-year').val(),
+      month: $('#input-report-month').val()
+    },
+    complete: function() { btn.prop('disabled', false); },
+    success: function(json) {
+      if (json.error) {
+        $('#report-result-box').html('<div class="alert alert-danger">' + $('<div/>').text(json.error).html() + '</div>');
+        return;
+      }
+      var statusClass = json.validation && json.validation.valid ? 'alert-success' : 'alert-warning';
+      var html = '<div class="alert ' + statusClass + '">';
+      html += '<strong>' + $('<div/>').text(json.filename).html() + '</strong> (' + json.row_count + ' rows) ';
+      html += '<a class="btn btn-xs btn-primary pull-right" href="' + json.download_url + '"><i class="fa fa-download"></i> Download CSV</a>';
+      if (json.empty_period_notice) {
+        html += '<p style="margin-top:8px;">' + $('<div/>').text(json.empty_period_notice).html() + '</p>';
+      }
+      html += '</div>';
+      $('#report-result-box').html(html);
+    }
+  });
+});
+
+$('#button-scan-legacy-qr').on('click', function() {
+  var btn = $(this);
+  btn.prop('disabled', true);
+  $.ajax({
+    url: '{{ url_scan_legacy_qr }}',
+    type: 'post',
+    dataType: 'json',
+    complete: function() { btn.prop('disabled', false); },
+    success: function(json) {
+      if (json.error) {
+        $('#legacy-qr-results').html('<div class="alert alert-danger">' + $('<div/>').text(json.error).html() + '</div>');
+        return;
+      }
+      var html = '<p>Scanned sources: <strong>' + json.scanned_sources_count + '</strong> | Findings: <strong>' + json.findings_count + '</strong></p>';
+      if (json.findings && json.findings.length > 0) {
+        html += '<table class="table table-bordered table-condensed"><thead><tr><th>Source</th><th>Pattern</th><th>Snippet</th><th>Recommendation</th></tr></thead><tbody>';
+        json.findings.forEach(function(item) {
+          html += '<tr><td><code>' + $('<div/>').text(item.source).html() + '</code></td>';
+          html += '<td>' + $('<div/>').text(item.pattern).html() + '</td>';
+          html += '<td><small>' + $('<div/>').text(item.snippet).html() + '</small></td>';
+          html += '<td>' + $('<div/>').text(item.recommendation).html() + '</td></tr>';
+        });
+        html += '</tbody></table>';
+      } else {
+        html += '<div class="alert alert-success"><i class="fa fa-check"></i> No deprecated ETBIS QR remnants found for this store.</div>';
+      }
+      $('#legacy-qr-results').html(html);
+    }
+  });
+});
+
+$('#button-check-update').on('click', function() {
+  var btn = $(this);
+  btn.prop('disabled', true);
+  $.ajax({
+    url: '{{ url_check_update }}',
+    type: 'post',
+    dataType: 'json',
+    data: {
+      channel: $('#input-update-channel').val(),
+      feed_url: $('#input-update-feed').val()
+    },
+    complete: function() { btn.prop('disabled', false); },
+    success: function(json) {
+      if (json.error) {
+        $('#update-check-result').html('<div class="alert alert-danger">' + $('<div/>').text(json.error).html() + '</div>');
+        return;
+      }
+      var m = json.manifest || {};
+      var html = '<div class="alert ' + (json.update_available ? 'alert-info' : 'alert-success') + '">';
+      html += 'Current: <strong>' + $('<div/>').text(json.current_version).html() + '</strong> | Latest: <strong>' + $('<div/>').text(m.version || '').html() + '</strong>';
+      html += ' | SHA-256: <code>' + $('<div/>').text(m.sha256 || '').html() + '</code>';
+      html += ' | Requires Migration: <strong>' + (m.requires_migration ? 'Yes' : 'No') + '</strong>';
+      html += '</div>';
+      $('#update-check-result').html(html);
+    }
+  });
+});
+
+$('#button-run-migrations').on('click', function() {
+  var btn = $(this);
+  btn.prop('disabled', true);
+  $.ajax({
+    url: '{{ url_upgrade }}',
+    type: 'post',
+    dataType: 'json',
+    complete: function() { btn.prop('disabled', false); },
+    success: function(json) {
+      if (json.error) {
+        $('#update-check-result').html('<div class="alert alert-danger">' + $('<div/>').text(json.error).html() + '</div>');
+      } else {
+        $('#update-check-result').html('<div class="alert alert-success">' + $('<div/>').text(json.success).html() + '</div>');
+      }
+    }
+  });
+});
+//--></script>
+{{ footer }}

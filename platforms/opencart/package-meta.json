@@ -1,0 +1,98 @@
+{
+  "name": "EBSIS ETBIS Compliance for OpenCart (3.x & 4.x)",
+  "version": "0.1.0",
+  "license": "MIT",
+  "min_php": "8.1.0",
+  "min_core_version": "0.1.0",
+  "core_package": "ebsis/core",
+  "packages": [
+    "ebsis/opencart-3x",
+    "ebsis/opencart-4x"
+  ],
+  "platforms": [
+    "opencart-3x",
+    "opencart-4x"
+  ],
+  "supported_roles": [
+    "hs",
+    "hs_export",
+    "ahs",
+    "infrastructure"
+  ],
+  "regulatory_notes": {
+    "authority": "T.C. Ticaret Bakanligi - ETBIS (Elektronik Ticaret Bilgi Sistemi)",
+    "open_api_for_hs": false,
+    "registration_portal": "https://etbis.ticaret.gov.tr",
+    "qr_code_deprecated": true,
+    "qr_code_deprecated_period": "2025-08 / 2025-09",
+    "qr_feature": "LegacyQrScanner (remnant detection and cleanup helper only; no QR generator)",
+    "change_notification_window_days": 30,
+    "cross_border_annual_deadline": "03-31",
+    "csv_decimal_separator": ".",
+    "csv_empty_period_behavior": "header_row_only"
+  },
+  "variants": {
+    "opencart-3x": {
+      "package": "ebsis/opencart-3x",
+      "platform": "opencart-3x",
+      "version": "0.1.0",
+      "min_php": "8.1.0",
+      "min_core_version": "0.1.0",
+      "directory": "opencart-3x",
+      "min_platform_version": "3.0.3.8",
+      "max_tested_platform_version": "3.0.4.x",
+      "packaging": "ocmod_zip_with_install_xml_and_upload_dir",
+      "extension_code": "ebsis_compliance_oc3",
+      "admin_route": "extension/module/ebsis_compliance",
+      "route_separator": "/",
+      "menu_integration": "OCMOD (install.xml) without overwriting core files",
+      "event_integration": "model_setting_event::addEvent in install()",
+      "bootstrap": "opencart-3x/upload/system/library/ebsis/bootstrap.php",
+      "ui_framework": "Bootstrap 3"
+    },
+    "opencart-4x": {
+      "package": "ebsis/opencart-4x",
+      "platform": "opencart-4x",
+      "version": "0.1.0",
+      "min_php": "8.1.0",
+      "min_core_version": "0.1.0",
+      "directory": "opencart-4x",
+      "min_platform_version": "4.0.2.0",
+      "legacy_4x_note": "Supports OC 4.0.0-4.0.1 ('|' action separator) and OC 4.0.2+ / 4.1.x ('.' action separator) via dynamic version detection",
+      "packaging": "ocmod_zip_with_install_json",
+      "extension_code": "ebsis_compliance",
+      "extension_namespace": "Opencart\\Admin\\Controller\\Extension\\EbsisCompliance\\Module\\EbsisCompliance",
+      "admin_route": "extension/ebsis_compliance/module/ebsis_compliance",
+      "route_separator": ". (4.0.2+) | (4.0.0-4.0.1)",
+      "menu_integration": "Event hook (admin/view/common/column_left/before) registered in install()",
+      "bootstrap": "opencart-4x/system/library/ebsis/bootstrap.php",
+      "ui_framework": "Bootstrap 5"
+    }
+  },
+  "multistore": {
+    "supported": true,
+    "store_key_column": "store_id",
+    "default_store_id": 0,
+    "tables": [
+      "ebsis_snapshot",
+      "ebsis_change_event",
+      "ebsis_archive",
+      "ebsis_migration_log"
+    ]
+  },
+  "update_manifest_fields": [
+    "package",
+    "platform",
+    "version",
+    "min_php",
+    "min_platform_version",
+    "min_core_version",
+    "released_at",
+    "channel",
+    "download_url",
+    "sha256",
+    "changelog_url",
+    "notes",
+    "requires_migration"
+  ]
+}

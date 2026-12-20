@@ -1,0 +1,65 @@
+{
+  "template_id": "ahs_monthly_metrics",
+  "schema_version": "2026.12.1",
+  "updated_at": "2026-12-20",
+  "verification_status": "TODO(verify-from-edevlet)",
+  "source_note": "Araci Hizmet Saglayici (AHS) aylik ziyaretci, kullanici, hasilat ve indirim ozet sablonu. Kesin sutun adlari e-Devlet ornek CSV dosyasiyla override edilebilir.",
+  "applicable_roles": ["ahs"],
+  "delimiter": ",",
+  "include_bom": false,
+  "decimal_separator": ".",
+  "allow_empty_data_rows": true,
+  "columns": [
+    {
+      "key": "period_year",
+      "header": "DONEM_YIL",
+      "type": "integer",
+      "required": true,
+      "min": 2018,
+      "max": 2100
+    },
+    {
+      "key": "period_month",
+      "header": "DONEM_AY",
+      "type": "integer",
+      "required": true,
+      "min": 1,
+      "max": 12
+    },
+    {
+      "key": "unique_visitors",
+      "header": "TEKIL_ZIYARETCI_SAYISI",
+      "type": "integer",
+      "required": true,
+      "min": 0
+    },
+    {
+      "key": "active_users",
+      "header": "AKTIF_UYE_SAYISI",
+      "type": "integer",
+      "required": true,
+      "min": 0
+    },
+    {
+      "key": "total_orders",
+      "header": "TOPLAM_SIPARIS_ADEDI",
+      "type": "integer",
+      "required": true,
+      "min": 0
+    },
+    {
+      "key": "total_revenue_try",
+      "header": "TOPLAM_HASILAT_TRY",
+      "type": "decimal",
+      "required": true,
+      "min": 0
+    },
+    {
+      "key": "total_discount_try",
+      "header": "TOPLAM_INDIRIM_TRY",
+      "type": "decimal",
+      "required": true,
+      "min": 0
+    }
+  ]
+}

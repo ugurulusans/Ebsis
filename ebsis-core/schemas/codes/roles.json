@@ -1,0 +1,47 @@
+{
+  "schema_version": "2026.12.1",
+  "updated_at": "2026-12-20",
+  "verification_status": "verified",
+  "source_note": "6563 sayili Kanun ve ETBIS Tebligi kapsamindaki temel yukumlu rolleri.",
+  "items": [
+    {
+      "code": "hs",
+      "name_tr": "Hizmet Sağlayıcı (Standart E-Ticaret Sitesi)",
+      "obligations": [
+        "Faaliyet öncesi ilk ETBİS kaydı",
+        "KEP, ödeme, kargo, altyapı, alan adı vb. değişikliklerde 30 gün içinde güncelleme"
+      ],
+      "requires_annual_cross_border": false,
+      "requires_monthly_csv": false
+    },
+    {
+      "code": "hs_export",
+      "name_tr": "Sınır Ötesi E-Ticaret (E-İhracat) Yapan Hizmet Sağlayıcı",
+      "obligations": [
+        "Faaliyet öncesi ilk ETBİS kaydı ve 30 gün içinde değişiklik güncellemesi",
+        "Her yıl en geç 31 Mart tarihine kadar önceki yıl (1 Ocak-31 Aralık) ülke x ödeme yöntemi hacim bildirimi"
+      ],
+      "requires_annual_cross_border": true,
+      "requires_monthly_csv": false
+    },
+    {
+      "code": "ahs",
+      "name_tr": "Aracı Hizmet Sağlayıcı (Pazaryeri)",
+      "obligations": [
+        "Faaliyet öncesi ilk ETBİS kaydı ve 30 gün içinde değişiklik güncellemesi",
+        "Her ay takip eden ayın son günü saat 24:00'e kadar aylık CSV bildirimleri"
+      ],
+      "requires_annual_cross_border": false,
+      "requires_monthly_csv": true
+    },
+    {
+      "code": "infrastructure",
+      "name_tr": "E-Ticaret Altyapı Sağlayıcı",
+      "obligations": [
+        "Hizmet verilen e-ticaret işletmelerine ilişkin aylık CSV bildirimi (takip eden ayın son günü 24:00'e kadar)"
+      ],
+      "requires_annual_cross_border": false,
+      "requires_monthly_csv": true
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+    "package": "ebsis/prestashop-compliance",
+    "platform": "prestashop",
+    "module_name": "ebsiscompliance",
+    "version": "0.1.0",
+    "min_php": "8.1.0",
+    "min_platform_version": "8.0.0",
+    "max_platform_version": "9.99.99",
+    "min_core_version": "0.1.0",
+    "released_at": "2026-12-20T00:00:00Z",
+    "channel": "stable",
+    "download_url": "https://releases.ebsis.org/prestashop/ebsiscompliance-0.1.0.zip",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "changelog_url": "https://releases.ebsis.org/prestashop/CHANGELOG.md",
+    "notes": "Initial PrestaShop 8.x/9.x release with multistore Shop::CONTEXT_SHOP/GROUP/ALL scoping, CSV export and validation, 30-day change alerts, and post-2025 legacy ETBIS QR scanner.",
+    "requires_migration": true,
+    "schema_version": "0.1.0",
+    "upgrade_files": [
+        "upgrade/upgrade-1.0.1.php"
+    ],
+    "supported_roles": [
+        "hs",
+        "hs_export",
+        "ahs",
+        "infrastructure"
+    ],
+    "multistore_contexts": [
+        "Shop::CONTEXT_SHOP",
+        "Shop::CONTEXT_GROUP",
+        "Shop::CONTEXT_ALL"
+    ],
+    "regulatory_notes": {
+        "etbis_public_api_available": false,
+        "qr_program_deprecated": true,
+        "qr_deprecation_date": "2025-09",
+        "change_notification_window_days": 30,
+        "export_annual_deadline": "03-31",
+        "csv_decimal_separator": ".",
+        "empty_month_csv": "header-only single row"
+    }
+}

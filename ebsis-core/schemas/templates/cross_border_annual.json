@@ -1,0 +1,48 @@
+{
+  "template_id": "cross_border_annual",
+  "schema_version": "2026.12.1",
+  "updated_at": "2026-12-20",
+  "verification_status": "TODO(verify-from-edevlet)",
+  "source_note": "Sinir otesi e-ticaret yillik (31 Mart) hacim bildirimi. Kesin sutun adlari e-Devlet ETBIS ekranindan indirilen ornek CSV ile override edilebilir.",
+  "applicable_roles": ["hs_export"],
+  "delimiter": ",",
+  "include_bom": false,
+  "decimal_separator": ".",
+  "allow_empty_data_rows": true,
+  "columns": [
+    {
+      "key": "year",
+      "header": "YIL",
+      "type": "integer",
+      "required": true,
+      "min": 2018,
+      "max": 2100
+    },
+    {
+      "key": "country_code",
+      "header": "ULKE_KODU",
+      "type": "country_code",
+      "required": true
+    },
+    {
+      "key": "payment_method",
+      "header": "ODEME_YONTEMI",
+      "type": "string",
+      "required": true
+    },
+    {
+      "key": "order_count",
+      "header": "ISLEM_ADEDI",
+      "type": "integer",
+      "required": true,
+      "min": 0
+    },
+    {
+      "key": "net_amount_try",
+      "header": "TOPLAM_TUTAR_TRY",
+      "type": "decimal",
+      "required": true,
+      "min": 0
+    }
+  ]
+}

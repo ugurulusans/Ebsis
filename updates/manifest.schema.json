@@ -1,0 +1,171 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ebsis.example.com/schemas/manifest.schema.json",
+  "title": "EBSIS Release Manifest",
+  "description": "Uzak veya yerel EBSIS guncelleme beslemesi icin tekil paket veya paket listesi manifest semasi.",
+  "type": "object",
+  "required": [
+    "manifest_version",
+    "generated_at",
+    "package",
+    "platform",
+    "version",
+    "min_php",
+    "min_platform_version",
+    "min_core_version",
+    "released_at",
+    "channel",
+    "download_url",
+    "sha256",
+    "changelog_url",
+    "notes",
+    "requires_migration"
+  ],
+  "properties": {
+    "manifest_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+$"
+    },
+    "generated_at": {
+      "type": "string"
+    },
+    "package": {
+      "type": "string",
+      "enum": [
+        "ebsis/core",
+        "ebsis/opencart-3x",
+        "ebsis/opencart-4x",
+        "ebsis/magento2-compliance",
+        "ebsis/prestashop-compliance",
+        "ebsis/woocommerce-compliance"
+      ]
+    },
+    "platform": {
+      "type": "string",
+      "enum": [
+        "core",
+        "opencart-3x",
+        "opencart-4x",
+        "magento2",
+        "prestashop",
+        "wordpress-woocommerce"
+      ]
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$"
+    },
+    "min_php": {
+      "type": "string"
+    },
+    "min_platform_version": {
+      "type": "string"
+    },
+    "min_core_version": {
+      "type": "string"
+    },
+    "released_at": {
+      "type": "string"
+    },
+    "channel": {
+      "type": "string",
+      "enum": ["stable", "beta", "rc"]
+    },
+    "download_url": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "changelog_url": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "requires_migration": {
+      "type": "boolean"
+    },
+    "security_or_regulatory_critical": {
+      "type": "boolean"
+    },
+    "schema_version": {
+      "type": "string"
+    },
+    "packages": {
+      "type": "array",
+      "description": "Coklu platform dagitim beslemesinde ek paket kayitlari.",
+      "items": {
+        "$ref": "#/$defs/releaseEntry"
+      }
+    }
+  },
+  "$defs": {
+    "releaseEntry": {
+      "type": "object",
+      "required": [
+        "package",
+        "platform",
+        "version",
+        "min_php",
+        "min_platform_version",
+        "min_core_version",
+        "released_at",
+        "channel",
+        "download_url",
+        "sha256",
+        "changelog_url",
+        "notes",
+        "requires_migration"
+      ],
+      "properties": {
+        "package": {
+          "type": "string",
+          "enum": [
+            "ebsis/core",
+            "ebsis/opencart-3x",
+            "ebsis/opencart-4x",
+            "ebsis/magento2-compliance",
+            "ebsis/prestashop-compliance",
+            "ebsis/woocommerce-compliance"
+          ]
+        },
+        "platform": {
+          "type": "string",
+          "enum": [
+            "core",
+            "opencart-3x",
+            "opencart-4x",
+            "magento2",
+            "prestashop",
+            "wordpress-woocommerce"
+          ]
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$"
+        },
+        "min_php": { "type": "string" },
+        "min_platform_version": { "type": "string" },
+        "min_core_version": { "type": "string" },
+        "released_at": { "type": "string" },
+        "channel": { "type": "string", "enum": ["stable", "beta", "rc"] },
+        "download_url": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "changelog_url": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "notes": { "type": "string" },
+        "requires_migration": { "type": "boolean" },
+        "security_or_regulatory_critical": { "type": "boolean" }
+      }
+    }
+  }
+}

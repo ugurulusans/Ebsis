@@ -1,0 +1,151 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <tab id="ebsis" translate="label" sortOrder="450">
+            <label>ETBIS Compliance</label>
+        </tab>
+        <section id="ebsis_compliance" translate="label" sortOrder="10"
+                 showInDefault="1" showInWebsite="1" showInStore="1">
+            <class>separator-top</class>
+            <label>ETBIS / EBSIS Compliance</label>
+            <tab>ebsis</tab>
+            <resource>Ebsis_Compliance::config</resource>
+
+            <group id="general" translate="label" type="text" sortOrder="10"
+                   showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>General &amp; Role Settings</label>
+                <comment>Configure ETBIS compliance per Default, Website, or Store View scope. Note: There is no public ETBIS API for standard HS filings; registration is via e-Devlet and bulk notifications are uploaded as CSV files.</comment>
+                <field id="enabled" translate="label comment" type="select" sortOrder="10"
+                       showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Enable ETBIS Compliance Tracking</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Enable snapshot tracking, 30-day change alerts, and CSV report generation for this scope.</comment>
+                </field>
+                <field id="role" translate="label comment" type="select" sortOrder="20"
+                       showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>ETBIS Entity Role</label>
+                    <source_model>Ebsis\Compliance\Model\Config\Source\Role</source_model>
+                    <comment>HS: Standard Service Provider (e-Devlet registration + 30-day change notice). HS Export: Annual cross-border CSV by March 31. AHS / Infrastructure: Monthly CSV reporting.</comment>
+                </field>
+                <field id="scope_mode" translate="label comment" type="select" sortOrder="30"
+                       showInDefault="1" showInWebsite="1" showInStore="0" canRestore="1">
+                    <label>Store Reporting Granularity</label>
+                    <source_model>Ebsis\Compliance\Model\Config\Source\ScopeMode</source_model>
+                    <comment>Choose whether each Store View or each Website acts as a separate ETBIS reporting unit.</comment>
+                </field>
+                <field id="origin_country" translate="label comment" type="text" sortOrder="40"
+                       showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Domestic Origin Country (ISO-2)</label>
+                    <comment>Orders shipped outside this ISO-2 country code (default: TR) are classified as cross-border export sales.</comment>
+                </field>
+            </group>
+
+            <group id="registration" translate="label" type="text" sortOrder="20"
+                   showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>e-Devlet Registration &amp; 30-Day Change Fields</label>
+                <comment>Any modification to KEP, payment gateways, shipping carriers, domain URLs, or company identifiers triggers a 30-day ETBIS e-Devlet update obligation.</comment>
+                <field id="kep_address" translate="label comment" type="text" sortOrder="10"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>KEP Address</label>
+                    <comment>Registered Electronic Mail (Kayitli Elektronik Posta) declared in ETBIS.</comment>
+                </field>
+                <field id="mersis_number" translate="label comment" type="text" sortOrder="20"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>MERSIS Number</label>
+                    <comment>16-digit MERSIS identifier for legal entities.</comment>
+                </field>
+                <field id="tax_number" translate="label comment" type="text" sortOrder="30"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>VKN / TCKN</label>
+                    <comment>Tax Identification Number (VKN) or Turkish ID (TCKN) for sole proprietorships.</comment>
+                </field>
+                <field id="trade_registry_number" translate="label comment" type="text" sortOrder="40"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Trade Registry Number</label>
+                </field>
+                <field id="declared_domains" translate="label comment" type="textarea" sortOrder="50"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Additional Declared Domains (one per line)</label>
+                    <comment>Primary store Base URL is automatically captured from Magento web/secure/base_url.</comment>
+                </field>
+                <field id="payment_providers_override" translate="label comment" type="textarea" sortOrder="60"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Declared Payment Providers (Optional Override)</label>
+                    <comment>Active Magento payment methods are auto-detected. Add external/manual gateways here (one per line).</comment>
+                </field>
+                <field id="shipping_providers_override" translate="label comment" type="textarea" sortOrder="70"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Declared Cargo / Shipping Providers (Optional Override)</label>
+                    <comment>Active Magento shipping carriers are auto-detected. Add contracted cargo providers here (one per line).</comment>
+                </field>
+            </group>
+
+            <group id="reporting" translate="label" type="text" sortOrder="30"
+                   showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>CSV Reporting &amp; Currency Conversion</label>
+                <comment>ETBIS CSV exports strictly use dot (.) as the decimal separator and output a single header-only row for periods with zero orders.</comment>
+                <field id="include_canceled_orders" translate="label comment" type="select" sortOrder="10"
+                       showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Include Canceled Orders in Net Totals</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Recommended: No. Canceled orders are still tagged in OrderRecord metadata for audit transparency.</comment>
+                </field>
+                <field id="include_refunded_orders" translate="label comment" type="select" sortOrder="20"
+                       showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Deduct Credit Memo Refunds (Net Sales)</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Recommended: Yes. Separates full refunds and partial refunds using Magento total_refunded / base_total_refunded.</comment>
+                </field>
+                <field id="fallback_try_rates_json" translate="label comment" type="textarea" sortOrder="30"
+                       showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Fallback Exchange Rates to TRY (JSON)</label>
+                    <comment>Used only when Magento Directory Currency Rates do not contain a conversion path to TRY. Example: {"USD":35.0,"EUR":38.0,"GBP":44.0}</comment>
+                </field>
+            </group>
+
+            <group id="notifications" translate="label" type="text" sortOrder="40"
+                   showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Compliance Reminders &amp; Alerts</label>
+                <field id="reminder_days_before" translate="label comment" type="text" sortOrder="10"
+                       showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Deadline Reminder Lead Time (Days)</label>
+                    <validate>validate-digits</validate>
+                    <comment>Start emitting admin/log reminders this many days before March 31 or monthly CSV deadlines.</comment>
+                </field>
+                <field id="change_alert_window_days" translate="label comment" type="text" sortOrder="20"
+                       showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>ETBIS Change Notification Window (Days)</label>
+                    <validate>validate-digits</validate>
+                    <comment>Statutory window is 30 days from the date of change.</comment>
+                </field>
+                <field id="alert_email" translate="label comment" type="text" sortOrder="30"
+                       showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Compliance Officer Email</label>
+                    <validate>validate-email</validate>
+                </field>
+            </group>
+
+            <group id="updates" translate="label" type="text" sortOrder="50"
+                   showInDefault="1" showInWebsite="1" showInStore="0">
+                <label>Module Update Checks</label>
+                <comment>Checks the signed EBSIS release manifest for regulatory schema or template updates. Updates are applied via Composer and bin/magento setup:upgrade.</comment>
+                <field id="auto_check_enabled" translate="label comment" type="select" sortOrder="10"
+                       showInDefault="1" showInWebsite="1" showInStore="0" canRestore="1">
+                    <label>Enable Daily Update Check Cron</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="channel" translate="label comment" type="select" sortOrder="20"
+                       showInDefault="1" showInWebsite="1" showInStore="0" canRestore="1">
+                    <label>Release Channel</label>
+                    <source_model>Ebsis\Compliance\Model\Config\Source\Channel</source_model>
+                </field>
+                <field id="feed_url" translate="label comment" type="text" sortOrder="30"
+                       showInDefault="1" showInWebsite="1" showInStore="0" canRestore="1">
+                    <label>Update Manifest URL</label>
+                    <comment>HTTPS URL returning the EBSIS update manifest JSON.</comment>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>
